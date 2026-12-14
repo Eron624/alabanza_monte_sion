@@ -7,8 +7,8 @@ on:
 
 jobs:
   build-ios:
-    name: Generar IPA para iOS
-    runs-on: macos-latest
+    name: Build iOS IPA
+    runs-on: macos-13
 
     steps:
       - name: Descargar código del repositorio
