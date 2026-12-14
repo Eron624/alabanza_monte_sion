@@ -174,7 +174,7 @@ class ListaProximaState extends State<ListaProxima> {
                   )
                 else if (_proximaLista == null)
                   Text(
-                    'Aún no hay listas sincronizadas.',
+                    'No hay una lista próxima programada.',
                     style: TextStyle(
                       fontFamily: 'Poppins',
                       fontSize: 12.5,

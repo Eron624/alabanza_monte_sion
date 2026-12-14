@@ -157,43 +157,38 @@ class BaseDatosLocal {
   // CONSULTAS RELACIONALES (SQL JOIN)
   // ==========================================
 
+  // Devuelve únicamente la lista más cercana desde hoy hacia adelante (null si solo hay pasadas)
   Future<ListaAlabanza?> consultarProximaLista() async {
     final db = await database;
-    final hoy = DateTime.now().toIso8601String().substring(0, 10);
-    final usuarioActual = await SesionUsuario.obtenerUsuarioActual();
+    final usuario = await SesionUsuario.obtenerUsuarioActual();
 
-    // Si hay usuario logueado: públicas (1) OR privadas suyas (0 AND usuario = ?)
-    // Si NO hay usuario logueado: solo públicas (visibilidad = 1)
-    final String filtroVisibilidad = usuarioActual != null
-        ? '(visibilidad = 1 OR (visibilidad = 0 AND usuario = ?))'
-        : 'visibilidad = 1';
+    final ahora = DateTime.now();
+    final hoyStr =
+        '${ahora.year}-${ahora.month.toString().padLeft(2, '0')}-${ahora.day.toString().padLeft(2, '0')}';
 
-    final List<dynamic> argsFuturas = usuarioActual != null
-        ? [usuarioActual, hoy]
-        : [hoy];
+    String whereClause = 'fechaCulto >= ? AND ';
+    List<dynamic> whereArgs = [hoyStr];
 
-    final res = await db.query(
+    if (usuario == null) {
+      whereClause += 'visibilidad = 1';
+    } else {
+      whereClause += '(visibilidad = 1 OR (visibilidad = 0 AND usuario = ?))';
+      whereArgs.add(usuario);
+    }
+
+    final proximas = await db.query(
       'listas',
-      where: '$filtroVisibilidad AND fechaCulto >= ?',
-      whereArgs: argsFuturas,
-      orderBy: 'fechaCulto ASC',
+      where: whereClause,
+      whereArgs: whereArgs,
+      orderBy: 'fechaCulto ASC, idlistas DESC',
       limit: 1,
     );
 
-    if (res.isNotEmpty) return ListaAlabanza.fromJson(res.first);
+    if (proximas.isNotEmpty) {
+      return ListaAlabanza.fromJson(proximas.first);
+    }
 
-    final List<dynamic> argsUltimas = usuarioActual != null
-        ? [usuarioActual]
-        : [];
-
-    final ultimas = await db.query(
-      'listas',
-      where: filtroVisibilidad,
-      whereArgs: argsUltimas,
-      orderBy: 'fechaCulto DESC',
-      limit: 1,
-    );
-    return ultimas.isNotEmpty ? ListaAlabanza.fromJson(ultimas.first) : null;
+    return null;
   }
 
   // Hace INNER JOIN entre servicios y cantos, devolviendo el Canto con su tonoTocar
