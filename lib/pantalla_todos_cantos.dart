@@ -5,6 +5,7 @@ import 'package:alabanza_monte_sion/clases_aux/base_datos_local.dart';
 import 'package:alabanza_monte_sion/clases_aux/configuracion_app.dart';
 import 'package:alabanza_monte_sion/clases_aux/traer_todos_cantos.dart';
 import 'package:alabanza_monte_sion/clases_aux/transportador_tonos.dart';
+import 'package:alabanza_monte_sion/clases_aux/sincronizador_app.dart';
 import 'package:alabanza_monte_sion/pantalla_crear_lista.dart';
 import 'package:alabanza_monte_sion/pantalla_ver_canto.dart';
 import 'package:material_ui/material_ui.dart';
@@ -209,7 +210,16 @@ class _PantallaTodosCantosState extends State<PantallaTodosCantos> {
                             valueListenable:
                                 ConfiguracionApp.notacionLatinaNotifier,
                             builder: (context, usarLatina, _) {
-                              return ListView.separated(
+                          return RefreshIndicator(
+                            color: colorPrimario,
+                            onRefresh: () async {
+                              final ok = await SincronizadorApp.sincronizarTodo(
+                                context,
+                              );
+                              if (ok) await _cargarDatos();
+                            },
+                            child: ListView.separated(
+                              physics: const AlwaysScrollableScrollPhysics(),
                                 itemCount: _cantos.length,
                                 separatorBuilder: (context, index) => Divider(
                                   height: 1,
@@ -244,7 +254,7 @@ class _PantallaTodosCantosState extends State<PantallaTodosCantos> {
                                             padding: const EdgeInsets.symmetric(
                                               horizontal: 14.0,
                                               vertical: 12.0,
-),
+                                          ),
                                         child: Row(
                                           children: [
                                             Expanded(
@@ -428,6 +438,7 @@ class _PantallaTodosCantosState extends State<PantallaTodosCantos> {
                                 ),
                               );
                             },
+                            ),
                           );
                         },
                       ),

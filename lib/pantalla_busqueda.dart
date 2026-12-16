@@ -8,6 +8,7 @@ import 'package:alabanza_monte_sion/clases_aux/traer_todas_listas.dart';
 import 'package:alabanza_monte_sion/clases_aux/traer_todos_cantos.dart';
 import 'package:alabanza_monte_sion/clases_aux/transportador_tonos.dart';
 import 'package:alabanza_monte_sion/clases_aux/sesion_usuario.dart';
+import 'package:alabanza_monte_sion/clases_aux/sincronizador_app.dart';
 import 'package:alabanza_monte_sion/pantalla_crear_lista.dart';
 import 'package:alabanza_monte_sion/pantalla_lista_cantos.dart';
 import 'package:alabanza_monte_sion/pantalla_ver_canto.dart';
@@ -861,9 +862,19 @@ class _PantallaBusquedaState extends State<PantallaBusqueda> {
         ),
       );
     }
-    return ListView.builder(
-      padding: const EdgeInsets.all(10.0),
-      itemCount: _resultadosCantos.length,
+    return RefreshIndicator(
+      color: colorPrimario,
+      onRefresh: () async {
+        final ok = await SincronizadorApp.sincronizarTodo(context);
+        if (ok) {
+          await _cargarDatosIniciales();
+          _filtrarCantos();
+        }
+      },
+      child: ListView.builder(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.all(10.0),
+        itemCount: _resultadosCantos.length,
       itemBuilder: (context, index) {
         final canto = _resultadosCantos[index];
         final tonoEfectivo = _tonoDestino ?? canto.tono;
@@ -996,6 +1007,7 @@ class _PantallaBusquedaState extends State<PantallaBusqueda> {
           ),
         );
       },
+      ),
     );
   }
 
@@ -1017,9 +1029,19 @@ class _PantallaBusquedaState extends State<PantallaBusqueda> {
       children: [
         if (_eliminando) const LinearProgressIndicator(minHeight: 3),
         Expanded(
-          child: ListView.builder(
-            padding: const EdgeInsets.all(10.0),
-            itemCount: _resultadosListas.length,
+          child: RefreshIndicator(
+            color: colorPrimario,
+            onRefresh: () async {
+              final ok = await SincronizadorApp.sincronizarTodo(context);
+              if (ok) {
+                await _cargarDatosIniciales();
+                _filtrarListas();
+              }
+            },
+            child: ListView.builder(
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: const EdgeInsets.all(10.0),
+              itemCount: _resultadosListas.length,
             itemBuilder: (context, index) {
               final lista = _resultadosListas[index];
               return Card(
@@ -1139,6 +1161,7 @@ class _PantallaBusquedaState extends State<PantallaBusqueda> {
               );
             },
           ),
+        ),
         ),
       ],
     );

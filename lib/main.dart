@@ -404,7 +404,11 @@ class _MyHomePageState extends State<MyHomePage> {
               child: WebViewWidget(controller: _webController),
             ),
           ),
-          SingleChildScrollView(
+          RefreshIndicator(
+            color: const Color.fromARGB(255, 55, 85, 255),
+            onRefresh: () => _sincronizarCantos(silencioso: false),
+            child: SingleChildScrollView(
+              physics: const AlwaysScrollableScrollPhysics(),
             padding: const EdgeInsets.symmetric(vertical: 8.0, horizontal: 6.0),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -456,6 +460,7 @@ class _MyHomePageState extends State<MyHomePage> {
                 ),
               ],
             ),
+          ),
           ),
         ],
       ),

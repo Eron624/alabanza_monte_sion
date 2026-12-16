@@ -4,6 +4,8 @@ import 'package:alabanza_monte_sion/clases_aux/acciones_canto.dart';
 import 'package:alabanza_monte_sion/clases_aux/configuracion_app.dart';
 import 'package:alabanza_monte_sion/clases_aux/traer_todos_cantos.dart';
 import 'package:alabanza_monte_sion/clases_aux/transportador_tonos.dart';
+import 'package:alabanza_monte_sion/clases_aux/base_datos_local.dart';
+import 'package:alabanza_monte_sion/clases_aux/sincronizador_app.dart';
 import 'package:alabanza_monte_sion/pantalla_crear_lista.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
@@ -23,6 +25,7 @@ class _PantallaVerCantoState extends State<PantallaVerCanto> {
   int _semitonosExtra = 0;
   bool _collapseAbierto = false;
   bool _agregandoCanto = false;
+  late Canto _cantoActual;
 
   Completer<String>? _completerWeb;
   WebViewController? _webController;
@@ -30,6 +33,7 @@ class _PantallaVerCantoState extends State<PantallaVerCanto> {
   @override
   void initState() {
     super.initState();
+    _cantoActual = widget.canto;
     _tamanoLetra = ConfiguracionApp.tamanoLetraCantoNotifier.value;
     if (ConfiguracionApp.pantallaActivaNotifier.value) {
       WakelockPlus.enable();
@@ -522,8 +526,26 @@ fontFamily: 'monospace',
               if (_agregandoCanto) const LinearProgressIndicator(minHeight: 3),
               Expanded(
                 child: RepaintBoundary(
-                  child: SingleChildScrollView(
-                    padding: const EdgeInsets.all(10.0),
+                  child: RefreshIndicator(
+                    color: colorPrimario,
+                    onRefresh: () async {
+                      final ok = await SincronizadorApp.sincronizarTodo(
+                        context,
+                      );
+                      if (ok && mounted) {
+                        final todos = await BaseDatosLocal.instancia
+                            .consultarTodosLosCantos();
+                        final actualizado = todos
+                            .where((c) => c.idcantos == _cantoActual.idcantos)
+                            .firstOrNull;
+                        if (actualizado != null) {
+                          setState(() => _cantoActual = actualizado);
+                        }
+                      }
+                    },
+                    child: SingleChildScrollView(
+                      physics: const AlwaysScrollableScrollPhysics(),
+                      padding: const EdgeInsets.all(10.0),
                     child: ClipRRect(
                       borderRadius: BorderRadius.circular(10.0),
                       child: Container(
@@ -696,6 +718,7 @@ fontFamily: 'monospace',
                     ),
                   ),
                 ),
+              ),
               ),
             ],
           ),
