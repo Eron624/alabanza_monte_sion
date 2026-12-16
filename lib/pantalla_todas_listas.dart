@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:alabanza_monte_sion/clases_aux/base_datos_local.dart';
 import 'package:alabanza_monte_sion/clases_aux/sesion_usuario.dart';
 import 'package:alabanza_monte_sion/clases_aux/traer_todas_listas.dart';
+import 'package:alabanza_monte_sion/clases_aux/sincronizador_app.dart';
 import 'package:alabanza_monte_sion/pantalla_crear_lista.dart';
 import 'package:alabanza_monte_sion/pantalla_lista_cantos.dart';
 import 'package:material_ui/material_ui.dart';
@@ -364,6 +365,14 @@ class _PantallaTodasListasState extends State<PantallaTodasListas> {
                     ),
                     // Filas de la tabla con Collapse desplegable
                     Expanded(
+                      child: RefreshIndicator(
+                        color: colorPrimario,
+                        onRefresh: () async {
+                          final ok = await SincronizadorApp.sincronizarTodo(
+                            context,
+                          );
+                          if (ok) await _cargarListas();
+                        },
                       child: ListView.separated(
                         itemCount: _listas.length,
                         separatorBuilder: (context, index) => Divider(
@@ -556,6 +565,7 @@ class _PantallaTodasListasState extends State<PantallaTodasListas> {
                           );
                         },
                       ),
+                    ),
                     ),
                   ],
                 ),

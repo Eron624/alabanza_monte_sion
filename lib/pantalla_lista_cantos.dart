@@ -1188,9 +1188,13 @@ class _PantallaListaCantosState extends State<PantallaListaCantos> {
                     ),
                   ),
                 )
-              : SingleChildScrollView(
-                  padding: const EdgeInsets.all(10.0),
-                  child: Column(
+              : RefreshIndicator(
+                  color: colorBordeSuperior,
+                  onRefresh: _sincronizarListaActual,
+                  child: SingleChildScrollView(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    padding: const EdgeInsets.all(10.0),
+                    child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       _construirResumenLista(),
@@ -1454,6 +1458,7 @@ class _PantallaListaCantosState extends State<PantallaListaCantos> {
                       ],
                     ],
                   ),
+                ),
                 ),
         ],
       ),
