@@ -7,7 +7,7 @@ import 'package:alabanza_monte_sion/clases_aux/sincronizador_app.dart';
 import 'package:alabanza_monte_sion/pantalla_crear_lista.dart';
 import 'package:alabanza_monte_sion/pantalla_lista_cantos.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:webview_flutter/webview_flutter.dart';
+import 'package:alabanza_monte_sion/clases_aux/webview_linux_bridge.dart';
 
 class PantallaTodasListas extends StatefulWidget {
   const PantallaTodasListas({super.key});

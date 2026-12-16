@@ -7,7 +7,7 @@ import 'package:alabanza_monte_sion/clases_aux/sesion_usuario.dart';
 import 'package:alabanza_monte_sion/clases_aux/traer_todos_cantos.dart';
 import 'package:alabanza_monte_sion/clases_aux/transportador_tonos.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:webview_flutter/webview_flutter.dart';
+import 'package:alabanza_monte_sion/clases_aux/webview_linux_bridge.dart';
 
 class AccionesCanto {
   static const List<String> tonosDisponibles = [

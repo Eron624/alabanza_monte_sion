@@ -3,7 +3,7 @@ import 'dart:convert';
 
 import 'package:alabanza_monte_sion/clases_aux/base_datos_local.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:webview_flutter/webview_flutter.dart';
+import 'package:alabanza_monte_sion/clases_aux/webview_linux_bridge.dart';
 
 class SincronizadorApp {
   static bool _sincronizandoActualmente = false;
