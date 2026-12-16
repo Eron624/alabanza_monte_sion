@@ -11,6 +11,7 @@ import 'package:alabanza_monte_sion/pantalla_configuracion.dart';
 import 'package:alabanza_monte_sion/pantalla_cuenta.dart';
 import 'package:alabanza_monte_sion/pantalla_login.dart';
 import 'package:alabanza_monte_sion/pantalla_crear_lista.dart';
+import 'package:alabanza_monte_sion/pantalla_ver_canto.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
 import 'package:webview_flutter/webview_flutter.dart';
@@ -1313,6 +1314,27 @@ class _PantallaListaCantosState extends State<PantallaListaCantos> {
                                                 ],
                                               ),
                                             ),
+                                              IconButton(
+                                                tooltip: 'Ver en tono original',
+                                                visualDensity:
+                                                    VisualDensity.compact,
+                                                icon: Icon(
+                                                  Icons.open_in_new_rounded,
+                                                  size: 19,
+                                                  color: colorTextoSecundario,
+                                                ),
+                                                onPressed: () {
+                                                  Navigator.push(
+                                                    context,
+                                                    MaterialPageRoute(
+                                                      builder: (_) =>
+                                                          PantallaVerCanto(
+                                                            canto: canto,
+                                                          ),
+                                                    ),
+                                                  );
+                                                },
+                                              ),
                                           ],
                                         ),
                                       ),
