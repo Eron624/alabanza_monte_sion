@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:alabanza_monte_sion/clases_aux/base_datos_local.dart';
 import 'package:alabanza_monte_sion/clases_aux/sesion_usuario.dart';
 import 'package:alabanza_monte_sion/clases_aux/configuracion_app.dart';
+import 'package:alabanza_monte_sion/clases_aux/sincronizador_app.dart';
 import 'package:alabanza_monte_sion/lista_proxima.dart';
 import 'package:alabanza_monte_sion/tarjetas_dashboard.dart';
 import 'package:alabanza_monte_sion/pantalla_login.dart';
@@ -191,6 +192,13 @@ class _MyHomePageState extends State<MyHomePage> {
       );
 
       await BaseDatosLocal.instancia.guardarServiciosDesdeApi(jsonServicios);
+
+      if (mounted) {
+        await SincronizadorApp.verificarYSubirListasLocales(
+          context,
+          (uri) => _descargarUrlConWebView(uri.toString()),
+        );
+      }
 
       await _listaProximaKey.currentState?.recargarDesdeLocal();
 

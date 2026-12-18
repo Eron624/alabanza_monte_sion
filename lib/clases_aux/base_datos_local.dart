@@ -116,7 +116,7 @@ class BaseDatosLocal {
     final List<dynamic> data = res['data'] ?? [];
     final db = await database;
     final batch = db.batch();
-    batch.delete('listas');
+    batch.delete('listas', where: 'idlistas > 0');
 
     for (final item in data) {
       final lista = ListaAlabanza.fromJson(item);
@@ -137,7 +137,7 @@ class BaseDatosLocal {
     final List<dynamic> data = res['data'] ?? [];
     final db = await database;
     final batch = db.batch();
-    batch.delete('servicios');
+    batch.delete('servicios', where: 'idlistas > 0');
 
     for (final item in data) {
       final serv = Servicio.fromJson(item);
@@ -391,5 +391,60 @@ class BaseDatosLocal {
     batch.delete('servicios', where: 'idlistas = ?', whereArgs: [idlistas]);
     batch.delete('listas', where: 'idlistas = ?', whereArgs: [idlistas]);
     await batch.commit(noResult: true);
+  }
+
+  // 1. Guarda una lista nueva en SQLite con un ID negativo temporal
+  Future<int> guardarListaLocalOffline({
+    required String nombreLista,
+    required String fechaCulto,
+    required int visibilidad,
+    required String usuario,
+    required List<Map<String, dynamic>>
+    cantosSeleccionados, // [{'idcantos': 1, 'tonoTocar': 'G'}]
+  }) async {
+    final db = await database;
+    // Generamos un ID negativo único basado en la hora actual para no chocar con los IDs de MySQL
+    final int idTemporal = -DateTime.now().millisecondsSinceEpoch;
+
+    await db.insert('listas', {
+      'idlistas': idTemporal,
+      'nombreLista': nombreLista,
+      'fechaCulto': fechaCulto,
+      'visibilidad': visibilidad,
+      'usuario': usuario,
+    });
+
+    for (int i = 0; i < cantosSeleccionados.length; i++) {
+      await db.insert('servicios', {
+        'idlistas': idTemporal,
+        'idcantos': cantosSeleccionados[i]['idcantos'],
+        'tonoTocar': cantosSeleccionados[i]['tonoTocar'],
+        'orden': i + 1,
+      });
+    }
+
+    return idTemporal;
+  }
+
+  // 2. Consulta todas las listas creadas offline (idlistas < 0)
+  Future<List<ListaAlabanza>> consultarListasPendientesSubir() async {
+    final db = await database;
+    final res = await db.query(
+      'listas',
+      where: 'idlistas < 0',
+      orderBy: 'fechaCulto ASC',
+    );
+    return res.map((m) => ListaAlabanza.fromJson(m)).toList();
+  }
+
+  // 3. Al subirse con éxito al servidor, borra la copia temporal negativa
+  Future<void> eliminarListaTemporalLocal(int idTemporal) async {
+    final db = await database;
+    await db.delete(
+      'servicios',
+      where: 'idlistas = ?',
+      whereArgs: [idTemporal],
+    );
+    await db.delete('listas', where: 'idlistas = ?', whereArgs: [idTemporal]);
   }
 }

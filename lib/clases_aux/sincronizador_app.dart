@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:alabanza_monte_sion/clases_aux/base_datos_local.dart';
+import 'package:alabanza_monte_sion/clases_aux/sesion_usuario.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
@@ -104,6 +105,17 @@ class SincronizadorApp {
       final jsonServicios = await descargarEndpoint('api_servicios.php');
       await BaseDatosLocal.instancia.guardarServiciosDesdeApi(jsonServicios);
 
+      if (context.mounted) {
+        await verificarYSubirListasLocales(context, (Uri uri) async {
+          try {
+            await controller.runJavaScript('document.body.innerText = "";');
+          } catch (_) {}
+          completerActual = Completer<String>();
+          await controller.loadRequest(uri);
+          return completerActual!.future.timeout(const Duration(seconds: 25));
+        });
+      }
+
       messenger.showSnackBar(
         const SnackBar(
           content: Text('Datos sincronizados correctamente'),
@@ -122,6 +134,95 @@ class SincronizadorApp {
       return false;
     } finally {
       _sincronizandoActualmente = false;
+    }
+  }
+
+  static Future<void> verificarYSubirListasLocales(
+    BuildContext context,
+    Future<String> Function(Uri uri) ejecutarPeticion,
+  ) async {
+    final pendientes = await BaseDatosLocal.instancia
+        .consultarListasPendientesSubir();
+    if (pendientes.isEmpty || !context.mounted) return;
+
+    final puedeEditar = await SesionUsuario.puedeEditar();
+    if (!puedeEditar) return;
+
+    for (final lista in pendientes) {
+      if (!context.mounted) break;
+
+      final bool? deseaSubir = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: const Text('Lista local detectada'),
+          content: Text(
+            'Tienes la lista "${lista.nombreLista}" (${lista.fechaCulto}) guardada solo en este dispositivo.\n\n¿Deseas subirla ahora a la base de datos?',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('Más tarde'),
+            ),
+            ElevatedButton.icon(
+              onPressed: () => Navigator.pop(ctx, true),
+              icon: const Icon(Icons.cloud_upload_rounded),
+              label: const Text('Subir a la BD'),
+            ),
+          ],
+        ),
+      );
+
+      if (deseaSubir == true) {
+        final cantos = await BaseDatosLocal.instancia.consultarCantosDeLista(
+          lista.idlistas,
+        );
+        final cantosPayload = cantos
+            .map(
+              (c) => {'idcantos': c.canto.idcantos, 'tonoTocar': c.tonoTocar},
+            )
+            .toList();
+
+        final uri = Uri.https(
+          'alabanzamontesion.gt.tc',
+          '/alabanza/includes/php/api_guardar_lista.php',
+          {
+            'accion': 'crear',
+            'nombreLista': lista.nombreLista,
+            'fechaCulto': lista.fechaCulto,
+            'usuario': lista.usuario,
+            'visibilidad': lista.visibilidad.toString(),
+            'cantos': jsonEncode(cantosPayload),
+            'i': '1',
+          },
+        );
+
+        final respStr = await ejecutarPeticion(uri);
+        final respJson = jsonDecode(respStr);
+
+        if (respJson['success'] == true) {
+          final int nuevoId = int.parse(respJson['idlistas'].toString());
+          await BaseDatosLocal.instancia.guardarNuevaListaLocal(
+            idlistas: nuevoId,
+            nombreLista: lista.nombreLista,
+            fechaCulto: lista.fechaCulto,
+            usuario: lista.usuario,
+            visibilidad: lista.visibilidad,
+            cantosConTono: cantosPayload,
+          );
+          await BaseDatosLocal.instancia.eliminarListaTemporalLocal(
+            lista.idlistas,
+          );
+
+          if (context.mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text('"${lista.nombreLista}" subida correctamente'),
+                backgroundColor: Colors.green,
+              ),
+            );
+          }
+        }
+      }
     }
   }
 }

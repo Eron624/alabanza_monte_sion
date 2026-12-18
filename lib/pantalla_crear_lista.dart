@@ -340,9 +340,61 @@ class _PantallaCrearListaState extends State<PantallaCrearLista> {
         );
       }
     } catch (e) {
-      messenger.showSnackBar(
-        SnackBar(content: Text('Error: $e'), backgroundColor: Colors.red),
+      if (!mounted) return;
+      if (_esEdicion) {
+        messenger.showSnackBar(
+          SnackBar(content: Text('Error: $e'), backgroundColor: Colors.red),
+        );
+        return;
+      }
+
+      final bool? guardarLocal = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: const Text('Sin conexión al servidor'),
+          content: const Text(
+            'No se pudo conectar con la base de datos. ¿Deseas guardar esta lista localmente en tu dispositivo para subirla después?',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('Cancelar'),
+            ),
+            ElevatedButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: const Text('Guardar localmente'),
+            ),
+          ],
+        ),
       );
+
+      if (guardarLocal == true) {
+        final fechaStr = _fechaSeleccionada.toIso8601String().substring(0, 10);
+        final cantosPayload = _cantosSeleccionados
+            .map(
+              (item) => {
+                'idcantos': item.canto.idcantos,
+                'tonoTocar': item.tonoTocar,
+              },
+            )
+            .toList();
+
+        await BaseDatosLocal.instancia.guardarListaLocalOffline(
+          nombreLista: nombre,
+          fechaCulto: fechaStr,
+          visibilidad: _visibilidad,
+          usuario: usuario,
+          cantosSeleccionados: cantosPayload,
+        );
+
+        messenger.showSnackBar(
+          const SnackBar(
+            content: Text('Lista guardada localmente (pendiente de subir)'),
+            backgroundColor: Colors.orange,
+          ),
+        );
+        navigator.pop(true);
+      }
     } finally {
       if (mounted) setState(() => _guardando = false);
     }
