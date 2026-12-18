@@ -266,6 +266,26 @@ class _PantallaCrearListaState extends State<PantallaCrearLista> {
           )
           .toList();
 
+      // Si estamos editando una lista que aún es solo local (ID negativo), guardamos directo en SQLite
+      if (_esEdicion && widget.listaEditar!.idlistas < 0) {
+        await BaseDatosLocal.instancia.editarListaLocal(
+          idlistas: widget.listaEditar!.idlistas,
+          nombreLista: nombre,
+          fechaCulto: fechaStr,
+          visibilidad: _visibilidad,
+          cantosConTono: cantosPayload,
+        );
+
+        messenger.showSnackBar(
+          const SnackBar(
+            content: Text('Lista local actualizada correctamente'),
+            backgroundColor: Colors.green,
+          ),
+        );
+        navigator.pop(true);
+        return;
+      }
+
       final ctrl = _obtenerWebController();
       try {
         await ctrl.runJavaScript('document.body.innerText = "";');

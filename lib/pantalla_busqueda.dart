@@ -258,6 +258,24 @@ class _PantallaBusquedaState extends State<PantallaBusqueda> {
 
     if (confirmar != true) return;
 
+    // 1. Si es una lista local (ID negativo), se borra directo de SQLite sin ir al servidor
+    if (lista.idlistas < 0) {
+      await BaseDatosLocal.instancia.eliminarListaTemporalLocal(lista.idlistas);
+
+      if (mounted) {}
+      await _cargarDatosIniciales(); // Nota: En pantalla_busqueda.dart usa: await _cargarDatosIniciales();
+      _filtrarListas();
+
+      messenger.showSnackBar(
+        const SnackBar(
+          content: Text('Lista local eliminada correctamente'),
+          backgroundColor: Colors.green,
+        ),
+      );
+      return;
+    }
+
+    // 2. Si es una lista del servidor (ID positivo), continúa con el flujo normal de red
     setState(() => _eliminando = true);
 
     try {

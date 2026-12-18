@@ -267,11 +267,14 @@ class _PantallaListaCantosState extends State<PantallaListaCantos> {
         if (nuevoTono != _tonosGuardados[i]) {
           final idcantos = _cantosActuales[i].canto.idcantos;
 
-          await _enviarActualizacionInfinityFree(
-            widget.lista.idlistas,
-            idcantos,
-            nuevoTono,
-          );
+          // Solo envía al servidor si la lista ya existe en la BD remota (ID > 0)
+          if (widget.lista.idlistas > 0) {
+            await _enviarActualizacionInfinityFree(
+              widget.lista.idlistas,
+              idcantos,
+              nuevoTono,
+            );
+          }
 
           await BaseDatosLocal.instancia.actualizarTonoServicioLocal(
             idlistas: widget.lista.idlistas,
