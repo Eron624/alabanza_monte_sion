@@ -289,7 +289,7 @@ class _PantallaVerCantoState extends State<PantallaVerCanto> {
                 Text.rich(
                   TextSpan(
                     style: TextStyle(
-                      fontFamily: 'monospace',
+                      fontFamily: 'JetBrainsMono',
                       fontSize: _tamanoLetra,
                       height: 1.15,
                     ),
@@ -299,7 +299,7 @@ class _PantallaVerCantoState extends State<PantallaVerCanto> {
                 Text.rich(
                   TextSpan(
                     style: TextStyle(
-fontFamily: 'monospace',
+fontFamily: 'JetBrainsMono',
                       fontSize: _tamanoLetra,
                       height: 1.25,
                     ),
@@ -329,7 +329,7 @@ fontFamily: 'monospace',
           Text.rich(
             TextSpan(
               style: TextStyle(
-                fontFamily: 'monospace',
+                fontFamily: 'JetBrainsMono',
                 fontSize: _tamanoLetra,
                 height: 1.4,
                 color: colorTextoBase,

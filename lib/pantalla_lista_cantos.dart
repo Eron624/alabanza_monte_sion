@@ -577,7 +577,7 @@ class _PantallaListaCantosState extends State<PantallaListaCantos> {
                 Text.rich(
                   TextSpan(
                     style: TextStyle(
-                      fontFamily: 'monospace',
+                      fontFamily: 'JetBrainsMono',
                       fontSize: _tamanoLetra,
                       height: 1.15,
                     ),
@@ -587,7 +587,7 @@ class _PantallaListaCantosState extends State<PantallaListaCantos> {
                 Text.rich(
                   TextSpan(
                     style: TextStyle(
-                      fontFamily: 'monospace',
+                      fontFamily: 'JetBrainsMono',
                       fontSize: _tamanoLetra,
                       height: 1.25,
                     ),
@@ -618,7 +618,7 @@ class _PantallaListaCantosState extends State<PantallaListaCantos> {
           Text.rich(
             TextSpan(
               style: TextStyle(
-                fontFamily: 'monospace',
+                fontFamily: 'JetBrainsMono',
                 fontSize: _tamanoLetra,
                 height: 1.4,
                 color: colorTextoBase,
