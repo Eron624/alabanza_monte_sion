@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:alabanza_monte_sion/clases_aux/base_datos_local.dart';
 import 'package:alabanza_monte_sion/clases_aux/sesion_usuario.dart';
@@ -14,6 +15,19 @@ class SincronizadorApp {
     _sincronizandoActualmente = true;
 
     final messenger = ScaffoldMessenger.of(context);
+
+    if (!await hayConexionInternet()) {
+      messenger.showSnackBar(
+        const SnackBar(
+          content: Text('Sin conexión a internet'),
+          backgroundColor: Colors.orange,
+          duration: Duration(seconds: 2),
+        ),
+      );
+      _sincronizandoActualmente = false;
+      return false;
+    }
+
     Completer<String>? completerActual;
 
     final controller = WebViewController();
@@ -223,6 +237,43 @@ class SincronizadorApp {
           }
         }
       }
+    }
+
+    final cantosExtra = await BaseDatosLocal.instancia
+        .consultarCantosPendientesEnListasRemotas();
+    for (final item in cantosExtra) {
+      if (!context.mounted) break;
+      final uri = Uri.https(
+        'alabanzamontesion.gt.tc',
+        '/alabanza/includes/php/api_guardar_lista.php',
+        {
+          'accion': 'agregar',
+          'idlistas': item['idlistas'].toString(),
+          'idcantos': item['idcantos'].toString(),
+          'tonoTocar': item['tonoTocar'].toString(),
+          'i': '1',
+        },
+      );
+      final respStr = await ejecutarPeticion(uri);
+      final respJson = jsonDecode(respStr);
+      if (respJson['success'] == true) {
+        final db = await BaseDatosLocal.instancia.database;
+        await db.delete(
+          'servicios',
+          where: 'idservicios = ?',
+          whereArgs: [item['idservicios']],
+        );
+      }
+    }
+  }
+
+  static Future<bool> hayConexionInternet() async {
+    try {
+      final result = await InternetAddress.lookup('alabanzamontesion.gt.tc')
+          .timeout(const Duration(seconds: 2));
+      return result.isNotEmpty && result.first.rawAddress.isNotEmpty;
+    } catch (_) {
+      return false;
     }
   }
 }

@@ -164,6 +164,22 @@ class _MyHomePageState extends State<MyHomePage> {
     if (_sincronizando) return;
     setState(() => _sincronizando = true);
 
+    if (!await SincronizadorApp.hayConexionInternet()) {
+      if (mounted) {
+        setState(() => _sincronizando = false);
+        if (!silencioso) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Sin conexión a internet'),
+              backgroundColor: Colors.orange,
+              duration: Duration(seconds: 2),
+            ),
+          );
+        }
+      }
+      return;
+    }
+
     try {
       final jsonCantos = await _descargarUrlConWebView(
         'https://alabanzamontesion.gt.tc/alabanza/includes/php/api_cantos.php',
@@ -290,7 +306,7 @@ class _MyHomePageState extends State<MyHomePage> {
                           _usuarioLogueado ?? 'Alabanza Monte Sión',
                           style: const TextStyle(
                             color: Colors.white,
-                            fontSize: 20,
+                            fontSize: 15,
                             fontWeight: FontWeight.bold,
                             fontFamily: 'Poppins',
                           ),

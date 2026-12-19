@@ -6,6 +6,7 @@ import 'package:alabanza_monte_sion/clases_aux/configuracion_app.dart';
 import 'package:alabanza_monte_sion/clases_aux/sesion_usuario.dart';
 import 'package:alabanza_monte_sion/clases_aux/traer_todos_cantos.dart';
 import 'package:alabanza_monte_sion/clases_aux/transportador_tonos.dart';
+import 'package:alabanza_monte_sion/clases_aux/sincronizador_app.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
@@ -223,7 +224,44 @@ class AccionesCanto {
   }) async {
     onEstadoCarga(true);
 
+    final tonoMostrar = TransportadorTonos.formatearNotacion(
+      tonoTocar,
+      usarLatina: ConfiguracionApp.notacionLatinaNotifier.value,
+    );
+
     try {
+      // 1. Si es una lista local (ID negativo), guardamos directo en SQLite sin red
+      if (idlistas < 0) {
+        final cantosActuales = await BaseDatosLocal.instancia
+            .consultarCantosDeLista(idlistas);
+        final int nuevoOrden = cantosActuales.length + 1;
+        final int idServicioTemporal = -DateTime.now().millisecondsSinceEpoch;
+
+        await BaseDatosLocal.instancia.agregarCantoAListaLocal(
+          idservicios: idServicioTemporal,
+          idlistas: idlistas,
+          idcantos: idcantos,
+          tonoTocar: tonoTocar,
+          orden: nuevoOrden,
+        );
+
+        if (!context.mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              'Agregado a lista local "$nombreLista" en tono $tonoMostrar',
+            ),
+            backgroundColor: Colors.green,
+          ),
+        );
+        return;
+      }
+
+      if (!await SincronizadorApp.hayConexionInternet()) {
+        throw Exception('Sin conexión a internet');
+      }
+
+      // 2. Si es una lista del servidor (ID > 0), intentamos enviarlo a InfinityFree
       final ctrl = obtenerWebController();
       try {
         await ctrl.runJavaScript('document.body.innerText = "";');
@@ -246,7 +284,7 @@ class AccionesCanto {
 
       await ctrl.loadRequest(uri);
       final respStr = await completer.future.timeout(
-        const Duration(seconds: 20),
+        const Duration(seconds: 12),
       );
       final respJson = json.decode(respStr);
 
@@ -264,10 +302,6 @@ class AccionesCanto {
         );
 
         if (!context.mounted) return;
-        final tonoMostrar = TransportadorTonos.formatearNotacion(
-          tonoTocar,
-          usarLatina: ConfiguracionApp.notacionLatinaNotifier.value,
-        );
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text('Agregado a "$nombreLista" en tono $tonoMostrar'),
@@ -278,11 +312,27 @@ class AccionesCanto {
         throw Exception(respJson['message'] ?? 'No se pudo agregar el canto');
       }
     } catch (e) {
+      // 3. Si falló por falta de internet en una lista existente, lo guardamos localmente
+      final cantosActuales = await BaseDatosLocal.instancia
+          .consultarCantosDeLista(idlistas);
+      final int nuevoOrden = cantosActuales.length + 1;
+      final int idServicioTemporal = -DateTime.now().millisecondsSinceEpoch;
+
+      await BaseDatosLocal.instancia.agregarCantoAListaLocal(
+        idservicios: idServicioTemporal,
+        idlistas: idlistas,
+        idcantos: idcantos,
+        tonoTocar: tonoTocar,
+        orden: nuevoOrden,
+      );
+
       if (!context.mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Error al agregar: $e'),
-          backgroundColor: Colors.red,
+          content: Text(
+            'Sin internet: "$nombreLista" actualizada localmente ($tonoMostrar)',
+          ),
+          backgroundColor: Colors.orange,
         ),
       );
     } finally {

@@ -45,6 +45,7 @@ class _PantallaBusquedaState extends State<PantallaBusqueda> {
   final List<String> _etiquetasSeleccionadas = [];
   String? _tonoDestino;
   bool _ordenAleatorio = false;
+  bool _mostrarLetra = false;
   List<Canto> _resultadosCantos = [];
 
   // Filtros para LISTAS
@@ -188,6 +189,7 @@ class _PantallaBusquedaState extends State<PantallaBusqueda> {
         _etiquetasSeleccionadas.clear();
         _tonoDestino = null;
         _ordenAleatorio = false;
+        _mostrarLetra = false;
         _resultadosCantos = _todosCantos;
       } else {
         _textoListaCtrl.clear();
@@ -784,6 +786,14 @@ class _PantallaBusquedaState extends State<PantallaBusqueda> {
                 _filtrarCantos();
               },
             ),
+            FilterChip(
+              avatar: const Icon(Icons.lyrics_outlined, size: 16),
+              label: const Text('Mostrar letra'),
+              selected: _mostrarLetra,
+              onSelected: (v) {
+                setState(() => _mostrarLetra = v);
+              },
+            ),
             OutlinedButton.icon(
               onPressed: _abrirSelectorEtiquetas,
               icon: const Icon(Icons.label_outline, size: 18),
@@ -862,6 +872,270 @@ class _PantallaBusquedaState extends State<PantallaBusqueda> {
             },
           ),
       ],
+    );
+  }
+
+  Color? _parsearRgb(String? rgbString) {
+    if (rgbString == null) return null;
+    final match = RegExp(r'rgb\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*\)')
+        .firstMatch(rgbString);
+    if (match != null) {
+      return Color.fromARGB(
+        255,
+        int.parse(match.group(1)!),
+        int.parse(match.group(2)!),
+        int.parse(match.group(3)!),
+      );
+    }
+    return null;
+  }
+
+  List<({String char, TextStyle style})> _parsearLineaConEstilos({
+    required String lineaHtml,
+    required Color colorTextoBase,
+    required Color colorAcorde,
+    required int semitonos,
+    required bool usarBemoles,
+  }) {
+    final List<({String char, TextStyle style})> resultado = [];
+    final regex = RegExp(r'(<span[^>]*>.*?<\/span>|<a>.*?<\/a>)');
+    int ultimaPos = 0;
+
+    for (final match in regex.allMatches(lineaHtml)) {
+      if (match.start > ultimaPos) {
+        final texto = lineaHtml.substring(ultimaPos, match.start);
+        for (int i = 0; i < texto.length; i++) {
+          resultado.add((
+            char: texto[i],
+            style: TextStyle(color: colorTextoBase),
+          ));
+        }
+      }
+
+      final etiqueta = match.group(0)!;
+      if (etiqueta.startsWith('<a>')) {
+        final acordeOrig = etiqueta
+            .replaceAll('<a>', '')
+            .replaceAll('</a>', '');
+        final acordeTransp = TransportadorTonos.transportarAcorde(
+          acordeOrig,
+          semitonos,
+          usarBemoles: usarBemoles,
+        );
+        final acordeMostrar = TransportadorTonos.formatearNotacion(
+          acordeTransp,
+          usarLatina: ConfiguracionApp.notacionLatinaNotifier.value,
+        );
+        for (int i = 0; i < acordeMostrar.length; i++) {
+          resultado.add((
+            char: acordeMostrar[i],
+            style: TextStyle(color: colorAcorde, fontWeight: FontWeight.bold),
+          ));
+        }
+      } else if (etiqueta.startsWith('<span')) {
+        final bgMatch = RegExp(r'background-color:\s*(rgb\([^)]+\))')
+            .firstMatch(etiqueta);
+        final colorMatch = RegExp(r'(?<!background-)color:\s*(rgb\([^)]+\))')
+            .firstMatch(etiqueta);
+        final bgColor = _parsearRgb(bgMatch?.group(1));
+        final fgColor = _parsearRgb(colorMatch?.group(1));
+
+        final contenido = etiqueta
+            .replaceFirst(RegExp(r'^<span[^>]*>'), '')
+            .replaceFirst(RegExp(r'<\/span>$'), '')
+            .replaceAll('<a>', ' ')
+            .replaceAll('</a>', ' ');
+
+        for (int i = 0; i < contenido.length; i++) {
+          resultado.add((
+            char: contenido[i],
+            style: TextStyle(
+              backgroundColor: bgColor,
+              color: fgColor ?? colorTextoBase,
+              fontWeight: FontWeight.bold,
+            ),
+          ));
+        }
+      }
+      ultimaPos = match.end;
+    }
+
+    if (ultimaPos < lineaHtml.length) {
+      final resto = lineaHtml.substring(ultimaPos);
+      for (int i = 0; i < resto.length; i++) {
+        resultado.add((
+          char: resto[i],
+          style: TextStyle(color: colorTextoBase),
+        ));
+      }
+    }
+    return resultado;
+  }
+
+  Widget _construirLetraNativa({
+    required String htmlRaw,
+    required Color colorTextoBase,
+    required Color colorAcorde,
+    required int semitonos,
+    required bool usarBemoles,
+  }) {
+    final double tamanoLetra = ConfiguracionApp.tamanoLetraCantoNotifier.value;
+    String limpio = htmlRaw
+        .replaceAll('<pre>', '')
+        .replaceAll('</pre>', '')
+        .replaceAll('<div></div>', '\n')
+        .replaceAll('<div>', '\n')
+        .replaceAll('</div>', '')
+        .replaceAll('<br>', '\n')
+        .replaceAll('<br/>', '\n')
+        .replaceAll('&nbsp;', ' ')
+        .replaceAll('&amp;', '&');
+
+    var lineas = limpio.split('\n');
+    var widgetsLineas = <Widget>[];
+    int i = 0;
+
+    while (i < lineas.length) {
+      final String lineaActual = lineas[i];
+      final bool tieneAcordes = lineaActual.contains('<a>');
+      final String sinEtiquetas = lineaActual
+          .replaceAll(RegExp(r'<[^>]*>'), '')
+          .trim();
+      final bool esLineaSoloAcordes =
+          tieneAcordes &&
+          (i + 1 < lineas.length) &&
+          !lineas[i + 1].contains('<a>') &&
+          lineas[i + 1].trim().isNotEmpty &&
+          !sinEtiquetas.contains('[');
+
+      if (esLineaSoloAcordes) {
+        final charsAcordes = _parsearLineaConEstilos(
+          lineaHtml: lineaActual,
+          colorTextoBase: colorTextoBase,
+          colorAcorde: colorAcorde,
+          semitonos: semitonos,
+          usarBemoles: usarBemoles,
+        );
+        final charsLetra = _parsearLineaConEstilos(
+          lineaHtml: lineas[i + 1],
+          colorTextoBase: colorTextoBase,
+          colorAcorde: colorAcorde,
+          semitonos: semitonos,
+          usarBemoles: usarBemoles,
+        );
+
+        final int maxLen = charsAcordes.length > charsLetra.length
+            ? charsAcordes.length
+            : charsLetra.length;
+        var bloquesPalabra = <Widget>[];
+        int col = 0;
+
+        while (col < maxLen) {
+          int inicio = col;
+          while (col < maxLen) {
+            final cAc = col < charsAcordes.length
+                ? charsAcordes[col].char
+                : ' ';
+            final cLe = col < charsLetra.length ? charsLetra[col].char : ' ';
+            if (cAc == ' ' && cLe == ' ' && col > inicio) break;
+            col++;
+          }
+          while (col < maxLen) {
+            final cAc = col < charsAcordes.length
+                ? charsAcordes[col].char
+                : ' ';
+            final cLe = col < charsLetra.length ? charsLetra[col].char : ' ';
+            if (cAc != ' ' || cLe != ' ') break;
+            col++;
+          }
+
+          var spansArriba = <TextSpan>[];
+          var spansAbajo = <TextSpan>[];
+
+          for (int k = inicio; k < col; k++) {
+            spansArriba.add(
+              k < charsAcordes.length
+                  ? TextSpan(
+                      text: charsAcordes[k].char,
+                      style: charsAcordes[k].style,
+                    )
+                  : const TextSpan(text: ' '),
+            );
+            spansAbajo.add(
+              k < charsLetra.length
+                  ? TextSpan(
+                      text: charsLetra[k].char,
+                      style: charsLetra[k].style,
+                    )
+                  : const TextSpan(text: ' '),
+            );
+          }
+
+          bloquesPalabra.add(
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text.rich(
+                  TextSpan(
+                    style: TextStyle(
+                      fontFamily: 'JetBrainsMono',
+                      fontSize: tamanoLetra,
+                      height: 1.15,
+                    ),
+                    children: spansArriba,
+                  ),
+                ),
+                Text.rich(
+                  TextSpan(
+                    style: TextStyle(
+                      fontFamily: 'JetBrainsMono',
+                      fontSize: tamanoLetra,
+                      height: 1.25,
+                    ),
+                    children: spansAbajo,
+                  ),
+                ),
+              ],
+            ),
+          );
+        }
+        widgetsLineas.add(
+          Padding(
+            padding: const EdgeInsets.only(bottom: 4.0),
+            child: Wrap(children: bloquesPalabra),
+          ),
+        );
+        i += 2;
+      } else {
+        final charsLinea = _parsearLineaConEstilos(
+          lineaHtml: lineaActual,
+          colorTextoBase: colorTextoBase,
+          colorAcorde: colorAcorde,
+          semitonos: semitonos,
+          usarBemoles: usarBemoles,
+        );
+        widgetsLineas.add(
+          Text.rich(
+            TextSpan(
+              style: TextStyle(
+                fontFamily: 'JetBrainsMono',
+                fontSize: tamanoLetra,
+                height: 1.4,
+                color: colorTextoBase,
+              ),
+              children: charsLinea
+                  .map((c) => TextSpan(text: c.char, style: c.style))
+                  .toList(),
+            ),
+          ),
+        );
+        i += 1;
+      }
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: widgetsLineas,
     );
   }
 
@@ -1020,6 +1294,25 @@ class _PantallaBusquedaState extends State<PantallaBusqueda> {
                     ),
                   ],
                 ),
+                  if (_mostrarLetra) ...[
+                    const Divider(height: 20),
+                    _construirLetraNativa(
+                      htmlRaw: canto.letra,
+                      colorTextoBase: colorTextoPrincipal,
+                      colorAcorde:
+                          Theme.of(context).brightness == Brightness.dark
+                          ? const Color(0xFF7594EC)
+                          : const Color(0xFF232AFD),
+                      semitonos: _tonoDestino == null
+                          ? 0
+                          : TransportadorTonos.calcularSemitonos(
+                              canto.tono,
+                              _tonoDestino!,
+                            ),
+                      usarBemoles:
+                          tonoEfectivo.contains('b') || tonoEfectivo == 'F',
+                    ),
+                  ],
               ],
             ),
           ),

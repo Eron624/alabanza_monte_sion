@@ -137,7 +137,7 @@ class BaseDatosLocal {
     final List<dynamic> data = res['data'] ?? [];
     final db = await database;
     final batch = db.batch();
-    batch.delete('servicios', where: 'idlistas > 0');
+    batch.delete('servicios', where: 'idlistas > 0 AND idservicios > 0');
 
     for (final item in data) {
       final serv = Servicio.fromJson(item);
@@ -446,5 +446,16 @@ class BaseDatosLocal {
       whereArgs: [idTemporal],
     );
     await db.delete('listas', where: 'idlistas = ?', whereArgs: [idTemporal]);
+  }
+
+  // Consulta cantos agregados sin internet (idservicios < 0) a listas que ya existían en la BD (idlistas > 0)
+  Future<List<Map<String, dynamic>>>
+  consultarCantosPendientesEnListasRemotas() async {
+    final db = await database;
+    return await db.query(
+      'servicios',
+      where: 'idlistas > 0 AND idservicios < 0',
+      orderBy: 'orden ASC',
+    );
   }
 }
