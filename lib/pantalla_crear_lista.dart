@@ -366,19 +366,15 @@ class _PantallaCrearListaState extends State<PantallaCrearLista> {
       }
     } catch (e) {
       if (!mounted) return;
-      if (_esEdicion) {
-        messenger.showSnackBar(
-          SnackBar(content: Text('Error: $e'), backgroundColor: Colors.red),
-        );
-        return;
-      }
 
       final bool? guardarLocal = await showDialog<bool>(
         context: context,
         builder: (ctx) => AlertDialog(
           title: const Text('Sin conexión al servidor'),
-          content: const Text(
-            'No se pudo conectar con la base de datos. ¿Deseas guardar esta lista localmente en tu dispositivo para subirla después?',
+          content: Text(
+            _esEdicion
+                ? 'No se pudo conectar con la base de datos. ¿Deseas guardar los cambios localmente en este dispositivo?'
+                : 'No se pudo conectar con la base de datos. ¿Deseas guardar esta lista localmente en tu dispositivo para subirla después?',
           ),
           actions: [
             TextButton(
@@ -404,17 +400,31 @@ class _PantallaCrearListaState extends State<PantallaCrearLista> {
             )
             .toList();
 
-        await BaseDatosLocal.instancia.guardarListaLocalOffline(
-          nombreLista: nombre,
-          fechaCulto: fechaStr,
-          visibilidad: _visibilidad,
-          usuario: usuario,
-          cantosSeleccionados: cantosPayload,
-        );
+        if (_esEdicion) {
+          await BaseDatosLocal.instancia.editarListaLocal(
+            idlistas: widget.listaEditar!.idlistas,
+            nombreLista: nombre,
+            fechaCulto: fechaStr,
+            visibilidad: _visibilidad,
+            cantosConTono: cantosPayload,
+          );
+        } else {
+          await BaseDatosLocal.instancia.guardarListaLocalOffline(
+            nombreLista: nombre,
+            fechaCulto: fechaStr,
+            visibilidad: _visibilidad,
+            usuario: usuario,
+            cantosSeleccionados: cantosPayload,
+          );
+        }
 
         messenger.showSnackBar(
-          const SnackBar(
-            content: Text('Lista guardada localmente (pendiente de subir)'),
+          SnackBar(
+            content: Text(
+              _esEdicion
+                  ? 'Cambios guardados localmente'
+                  : 'Lista guardada localmente (pendiente de subir)',
+            ),
             backgroundColor: Colors.orange,
           ),
         );

@@ -7,6 +7,7 @@ import 'package:alabanza_monte_sion/clases_aux/modelos_extra.dart';
 import 'package:alabanza_monte_sion/clases_aux/sesion_usuario.dart';
 import 'package:alabanza_monte_sion/clases_aux/traer_todas_listas.dart';
 import 'package:alabanza_monte_sion/clases_aux/transportador_tonos.dart';
+import 'package:alabanza_monte_sion/clases_aux/sincronizador_app.dart'; 
 import 'package:alabanza_monte_sion/pantalla_configuracion.dart';
 import 'package:alabanza_monte_sion/pantalla_cuenta.dart';
 import 'package:alabanza_monte_sion/pantalla_login.dart';
@@ -158,6 +159,21 @@ class _PantallaListaCantosState extends State<PantallaListaCantos> {
     setState(() => _sincronizando = true);
 
     try {
+      if (!await SincronizadorApp.hayConexionInternet()) {
+        final cantosLocales = await BaseDatosLocal.instancia
+            .consultarCantosDeLista(widget.lista.idlistas);
+        if (!mounted) return;
+        setState(() => _inicializarDatos(cantosLocales));
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Sin conexión: datos locales recargados'),
+            backgroundColor: Colors.orange,
+            duration: Duration(seconds: 2),
+          ),
+        );
+        return;
+      }
+
       final jsonCantos = await _ejecutarPeticionWebView(
         Uri.parse('https://alabanzamontesion.gt.tc/alabanza/includes/php/api_cantos.php'),
       );
@@ -254,12 +270,13 @@ class _PantallaListaCantosState extends State<PantallaListaCantos> {
       throw Exception(respJson['message'] ?? 'Error en el servidor remoto');
     }
   }
-
+  
   Future<void> _guardarCambiosDeTono() async {
     if (_guardando || _sincronizando || !_puedeEditar) return;
     setState(() => _guardando = true);
 
     try {
+      final bool hayInternet = await SincronizadorApp.hayConexionInternet();
       int actualizados = 0;
 
       for (int i = 0; i < _cantosActuales.length; i++) {
@@ -267,8 +284,7 @@ class _PantallaListaCantosState extends State<PantallaListaCantos> {
         if (nuevoTono != _tonosGuardados[i]) {
           final idcantos = _cantosActuales[i].canto.idcantos;
 
-          // Solo envía al servidor si la lista ya existe en la BD remota (ID > 0)
-          if (widget.lista.idlistas > 0) {
+          if (widget.lista.idlistas > 0 && hayInternet) {
             await _enviarActualizacionInfinityFree(
               widget.lista.idlistas,
               idcantos,
@@ -289,14 +305,16 @@ class _PantallaListaCantosState extends State<PantallaListaCantos> {
       }
 
       if (!mounted) return;
+      final String msg = !hayInternet
+          ? 'Sin internet: tonos guardados localmente'
+          : (actualizados == 1
+                ? 'Tono actualizado en servidor y dispositivo'
+                : '$actualizados tonos actualizados en servidor y dispositivo');
+
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(
-            actualizados == 1
-                ? 'Tono actualizado en servidor y dispositivo'
-                : '$actualizados tonos actualizados en servidor y dispositivo',
-          ),
-          backgroundColor: Colors.green,
+          content: Text(msg),
+          backgroundColor: hayInternet ? Colors.green : Colors.orange,
         ),
       );
     } catch (e) {

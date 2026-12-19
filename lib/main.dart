@@ -165,12 +165,13 @@ class _MyHomePageState extends State<MyHomePage> {
     setState(() => _sincronizando = true);
 
     if (!await SincronizadorApp.hayConexionInternet()) {
+      await _listaProximaKey.currentState?.recargarDesdeLocal();
       if (mounted) {
         setState(() => _sincronizando = false);
         if (!silencioso) {
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(
-              content: Text('Sin conexión a internet'),
+              content: Text('Sin conexión: vista local actualizada'),
               backgroundColor: Colors.orange,
               duration: Duration(seconds: 2),
             ),
