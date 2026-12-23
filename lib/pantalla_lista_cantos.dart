@@ -94,6 +94,16 @@ class _PantallaListaCantosState extends State<PantallaListaCantos> {
     ConfiguracionApp.tamanoLetraCantoNotifier.addListener(
       _sincronizarTamanoGlobal,
     );
+
+    NotificadorCambiosFirebase.pantallaActual = 'lista_cantos';
+    NotificadorCambiosFirebase.idListaAbierta = widget.lista.idlistas;
+    NotificadorCambiosFirebase.contextoListaAbierta = context;
+    NotificadorCambiosFirebase.onSincronizarListaAbierta =
+        _sincronizarListaActual;
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      NotificadorCambiosFirebase.verificarAlertaPendiente();
+    });
   }
 
   void _alCambiarSesionGlobal() {
@@ -122,6 +132,12 @@ class _PantallaListaCantosState extends State<PantallaListaCantos> {
       _sincronizarTamanoGlobal,
     );
     WakelockPlus.disable();
+
+    NotificadorCambiosFirebase.onSincronizarListaAbierta = null;
+    NotificadorCambiosFirebase.contextoListaAbierta = null;
+    NotificadorCambiosFirebase.idListaAbierta = null;
+    NotificadorCambiosFirebase.pantallaActual = 'inicio';
+
     super.dispose();
   }
 
@@ -194,6 +210,10 @@ class _PantallaListaCantosState extends State<PantallaListaCantos> {
         Uri.parse('https://alabanzamontesion.gt.tc/alabanza/includes/php/api_servicios.php'),
       );
       await BaseDatosLocal.instancia.guardarServiciosDesdeApi(jsonServicios);
+
+      NotificadorCambiosFirebase.limpiarPendiente(
+        idlistas: widget.lista.idlistas,
+      );
 
       final cantosActualizados = await BaseDatosLocal.instancia
           .consultarCantosDeLista(widget.lista.idlistas);

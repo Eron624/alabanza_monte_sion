@@ -3,6 +3,7 @@ import 'package:alabanza_monte_sion/clases_aux/configuracion_app.dart';
 import 'package:alabanza_monte_sion/clases_aux/modelos_extra.dart';
 import 'package:alabanza_monte_sion/clases_aux/traer_todas_listas.dart';
 import 'package:alabanza_monte_sion/clases_aux/transportador_tonos.dart';
+import 'package:alabanza_monte_sion/clases_aux/notificador_cambios_firebase.dart';
 import 'package:alabanza_monte_sion/pantalla_lista_cantos.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
@@ -27,6 +28,10 @@ class ListaProximaState extends State<ListaProxima> {
 
   Future<void> recargarDesdeLocal() async {
     final elegida = await BaseDatosLocal.instancia.consultarProximaLista();
+
+    NotificadorCambiosFirebase.idListaProxima = elegida?.idlistas;
+    NotificadorCambiosFirebase.verificarAlertaPendiente();
+
     final cantosEncontrados = elegida != null
         ? await BaseDatosLocal.instancia.consultarCantosDeLista(
             elegida.idlistas,

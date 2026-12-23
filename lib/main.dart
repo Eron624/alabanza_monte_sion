@@ -104,6 +104,8 @@ class _MyHomePageState extends State<MyHomePage> {
     _cargarSesion();
     SesionUsuario.usuarioNotifier.addListener(_alCambiarSesionGlobal);
 
+    NotificadorCambiosFirebase.pantallaActual = 'inicio';
+
     NotificadorCambiosFirebase.iniciarEscucha(
       obtenerContexto: () => context,
       onSincronizarSolicitado: () => _sincronizarCantos(silencioso: false),
@@ -147,12 +149,8 @@ class _MyHomePageState extends State<MyHomePage> {
   @override
   void dispose() {
     SesionUsuario.usuarioNotifier.removeListener(_alCambiarSesionGlobal);
+    NotificadorCambiosFirebase.detenerEscucha();
     super.dispose();
-
-    NotificadorCambiosFirebase.iniciarEscucha(
-      obtenerContexto: () => context,
-      onSincronizarSolicitado: () => _sincronizarCantos(silencioso: false),
-    );
   }
 
   Future<void> _cargarSesion() async {
@@ -231,6 +229,7 @@ class _MyHomePageState extends State<MyHomePage> {
         );
       }
 
+      NotificadorCambiosFirebase.limpiarPendiente();
       await _listaProximaKey.currentState?.recargarDesdeLocal();
 
       if (!mounted) return;
@@ -340,14 +339,17 @@ class _MyHomePageState extends State<MyHomePage> {
                     ListTile(
                       leading: Icon(Icons.person, color: colorIconoDrawer),
                       title: const Text('Cuenta'),
-                      onTap: () {
-                        Navigator.pop(context); // Cierra el Drawer
-                        Navigator.push(
-                          context,
+                      onTap: () async {
+                        final navigator = Navigator.of(context);
+                        navigator.pop();
+                        NotificadorCambiosFirebase.pantallaActual = null;
+                        await navigator.push(
                           MaterialPageRoute(
                             builder: (_) => const PantallaCuenta(),
                           ),
                         );
+                        NotificadorCambiosFirebase.pantallaActual = 'inicio';
+                        NotificadorCambiosFirebase.verificarAlertaPendiente();
                       },
                     ),
                   ListTile(
@@ -371,14 +373,17 @@ class _MyHomePageState extends State<MyHomePage> {
                   ListTile(
                     leading: Icon(Icons.settings, color: colorIconoDrawer),
                     title: const Text('Configuración'),
-                    onTap: () {
-                      Navigator.pop(context); // Cierra el Drawer
-                      Navigator.push(
-                        context,
+                    onTap: () async {
+                      final navigator = Navigator.of(context);
+                      navigator.pop();
+                      NotificadorCambiosFirebase.pantallaActual = null;
+                      await navigator.push(
                         MaterialPageRoute(
                           builder: (_) => const PantallaConfiguracion(),
                         ),
                       );
+                      NotificadorCambiosFirebase.pantallaActual = 'inicio';
+                      NotificadorCambiosFirebase.verificarAlertaPendiente();
                     },
                   ),
                 ],
@@ -415,18 +420,21 @@ class _MyHomePageState extends State<MyHomePage> {
                         ),
                       ),
                       onTap: () async {
-                        Navigator.pop(context);
-                        final inicioExitoso = await Navigator.push(
-                          context,
+                        final navigator = Navigator.of(context);
+                        navigator.pop();
+                        NotificadorCambiosFirebase.pantallaActual = null;
+                        final inicioExitoso = await navigator.push(
                           MaterialPageRoute(
                             builder: (context) => const PantallaLogin(),
                           ),
                         );
+                        NotificadorCambiosFirebase.pantallaActual = 'inicio';
                         if (inicioExitoso == true) {
                           await _cargarSesion();
                           await _listaProximaKey.currentState
                               ?.recargarDesdeLocal();
                         }
+                        NotificadorCambiosFirebase.verificarAlertaPendiente();
                       },
                     ),
             ),
@@ -456,47 +464,57 @@ class _MyHomePageState extends State<MyHomePage> {
                 const SizedBox(height: 12.0),
                 const Divider(),
                 const SizedBox(height: 6.0),
-                TarjetasDashboard(
-                  onAbrirBusqueda: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (_) => const PantallaBusqueda(),
-                      ),
-                    );
-                  },
-                  onAbrirCrearLista: () async {
-                    final creada = await Navigator.push<bool>(
-                      context,
-                      MaterialPageRoute(
-                        builder: (_) => const PantallaCrearLista(),
-                      ),
-                    );
-
-                    // Si se creó y guardó la lista, actualiza la tarjeta "Próxima lista" al volver
-                    if (creada == true) {
-                      _listaProximaKey.currentState?.recargarDesdeLocal();
-                    }
-                  },
-                  onAbrirCantos: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (_) => const PantallaTodosCantos(),
-                      ),
-                    );
-                  },
-                  onAbrirTodasListas: () async {
-                    await Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (_) => const PantallaTodasListas(),
-                      ),
-                    );
-                    // Recarga la tarjeta principal por si se modificó algún tono en una lista
-                    _listaProximaKey.currentState?.recargarDesdeLocal();
-                  },
-                ),
+                  TarjetasDashboard(
+                    onAbrirBusqueda: () async {
+                      NotificadorCambiosFirebase.pantallaActual = null;
+                      await Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => const PantallaBusqueda(),
+                        ),
+                      );
+                      NotificadorCambiosFirebase.pantallaActual = 'inicio';
+                      NotificadorCambiosFirebase.verificarAlertaPendiente();
+                    },
+                    onAbrirCrearLista: () async {
+                      NotificadorCambiosFirebase.pantallaActual = null;
+                      final creada = await Navigator.push<bool>(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => const PantallaCrearLista(),
+                        ),
+                      );
+                      NotificadorCambiosFirebase.pantallaActual = 'inicio';
+                      if (creada == true) {
+                        await _listaProximaKey.currentState
+                            ?.recargarDesdeLocal();
+                      }
+                      NotificadorCambiosFirebase.verificarAlertaPendiente();
+                    },
+                    onAbrirCantos: () async {
+                      NotificadorCambiosFirebase.pantallaActual = null;
+                      await Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => const PantallaTodosCantos(),
+                        ),
+                      );
+                      NotificadorCambiosFirebase.pantallaActual = 'inicio';
+                      NotificadorCambiosFirebase.verificarAlertaPendiente();
+                    },
+                    onAbrirTodasListas: () async {
+                      NotificadorCambiosFirebase.pantallaActual = null;
+                      await Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => const PantallaTodasListas(),
+                        ),
+                      );
+                      NotificadorCambiosFirebase.pantallaActual = 'inicio';
+                      await _listaProximaKey.currentState?.recargarDesdeLocal();
+                      NotificadorCambiosFirebase.verificarAlertaPendiente();
+                    },
+                  ),
               ],
             ),
           ),
