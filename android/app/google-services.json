@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "925221876141",
+    "project_id": "alabanza-cda33",
+    "storage_bucket": "alabanza-cda33.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:925221876141:android:d3441d662306cb278a3124",
+        "android_client_info": {
+          "package_name": "com.example.alabanza_monte_sion"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDA0fjNxYR2PDM-X7ji5y0SihyDXBWKX44"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

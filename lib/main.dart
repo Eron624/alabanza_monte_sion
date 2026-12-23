@@ -5,6 +5,7 @@ import 'package:alabanza_monte_sion/clases_aux/base_datos_local.dart';
 import 'package:alabanza_monte_sion/clases_aux/sesion_usuario.dart';
 import 'package:alabanza_monte_sion/clases_aux/configuracion_app.dart';
 import 'package:alabanza_monte_sion/clases_aux/sincronizador_app.dart';
+import 'package:alabanza_monte_sion/clases_aux/notificador_cambios_firebase.dart';
 import 'package:alabanza_monte_sion/lista_proxima.dart';
 import 'package:alabanza_monte_sion/tarjetas_dashboard.dart';
 import 'package:alabanza_monte_sion/pantalla_login.dart';
@@ -14,11 +15,14 @@ import 'package:alabanza_monte_sion/pantalla_todos_cantos.dart';
 import 'package:alabanza_monte_sion/pantalla_todas_listas.dart';
 import 'package:alabanza_monte_sion/pantalla_crear_lista.dart';
 import 'package:alabanza_monte_sion/pantalla_busqueda.dart';
+import 'package:firebase_core/firebase_core.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:webview_flutter/webview_flutter.dart';
+import 'firebase_options.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
   await SesionUsuario.inicializar();
   await ConfiguracionApp.inicializar();
   runApp(const MyApp());
@@ -100,6 +104,11 @@ class _MyHomePageState extends State<MyHomePage> {
     _cargarSesion();
     SesionUsuario.usuarioNotifier.addListener(_alCambiarSesionGlobal);
 
+    NotificadorCambiosFirebase.iniciarEscucha(
+      obtenerContexto: () => context,
+      onSincronizarSolicitado: () => _sincronizarCantos(silencioso: false),
+    );
+
     _webController.setNavigationDelegate(
       NavigationDelegate(
         onPageFinished: (String url) async {
@@ -139,6 +148,11 @@ class _MyHomePageState extends State<MyHomePage> {
   void dispose() {
     SesionUsuario.usuarioNotifier.removeListener(_alCambiarSesionGlobal);
     super.dispose();
+
+    NotificadorCambiosFirebase.iniciarEscucha(
+      obtenerContexto: () => context,
+      onSincronizarSolicitado: () => _sincronizarCantos(silencioso: false),
+    );
   }
 
   Future<void> _cargarSesion() async {

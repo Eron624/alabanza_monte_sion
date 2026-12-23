@@ -9,6 +9,7 @@ import 'package:alabanza_monte_sion/clases_aux/traer_todos_cantos.dart';
 import 'package:alabanza_monte_sion/clases_aux/transportador_tonos.dart';
 import 'package:alabanza_monte_sion/clases_aux/sesion_usuario.dart';
 import 'package:alabanza_monte_sion/clases_aux/sincronizador_app.dart';
+import 'package:alabanza_monte_sion/clases_aux/notificador_cambios_firebase.dart';
 import 'package:alabanza_monte_sion/pantalla_crear_lista.dart';
 import 'package:alabanza_monte_sion/pantalla_lista_cantos.dart';
 import 'package:alabanza_monte_sion/pantalla_ver_canto.dart';
@@ -301,6 +302,13 @@ class _PantallaBusquedaState extends State<PantallaBusqueda> {
 
       if (respJson['success'] == true) {
         await BaseDatosLocal.instancia.eliminarListaLocal(lista.idlistas);
+
+        await NotificadorCambiosFirebase.notificarCambioLista(
+          idlistas: lista.idlistas,
+          nombreLista: lista.nombreLista,
+          tipoCambio: 'eliminada',
+        );
+        
         await _cargarDatosIniciales();
         _filtrarListas();
 

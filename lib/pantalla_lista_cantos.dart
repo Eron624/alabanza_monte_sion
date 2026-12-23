@@ -8,6 +8,7 @@ import 'package:alabanza_monte_sion/clases_aux/sesion_usuario.dart';
 import 'package:alabanza_monte_sion/clases_aux/traer_todas_listas.dart';
 import 'package:alabanza_monte_sion/clases_aux/transportador_tonos.dart';
 import 'package:alabanza_monte_sion/clases_aux/sincronizador_app.dart'; 
+import 'package:alabanza_monte_sion/clases_aux/notificador_cambios_firebase.dart';
 import 'package:alabanza_monte_sion/pantalla_configuracion.dart';
 import 'package:alabanza_monte_sion/pantalla_cuenta.dart';
 import 'package:alabanza_monte_sion/pantalla_login.dart';
@@ -302,6 +303,14 @@ class _PantallaListaCantosState extends State<PantallaListaCantos> {
           _semitonosExtra[i] = 0;
           actualizados++;
         }
+      }
+
+      if (hayInternet && actualizados > 0) {
+        await NotificadorCambiosFirebase.notificarCambioLista(
+          idlistas: widget.lista.idlistas,
+          nombreLista: widget.lista.nombreLista,
+          tipoCambio: 'tono',
+        );
       }
 
       if (!mounted) return;

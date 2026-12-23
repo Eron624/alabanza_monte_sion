@@ -8,6 +8,7 @@ import 'package:alabanza_monte_sion/clases_aux/transportador_tonos.dart';
 import 'package:alabanza_monte_sion/clases_aux/traer_todas_listas.dart';
 import 'package:alabanza_monte_sion/clases_aux/modelos_extra.dart';
 import 'package:alabanza_monte_sion/clases_aux/sincronizador_app.dart';
+import 'package:alabanza_monte_sion/clases_aux/notificador_cambios_firebase.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
@@ -344,6 +345,14 @@ class _PantallaCrearListaState extends State<PantallaCrearLista> {
             cantosConTono: cantosPayload,
           );
         }
+
+        await NotificadorCambiosFirebase.notificarCambioLista(
+          idlistas: _esEdicion
+              ? widget.listaEditar!.idlistas
+              : int.parse(respJson['idlistas'].toString()),
+          nombreLista: nombre,
+          tipoCambio: _esEdicion ? 'edicion' : 'nueva',
+        );
 
         messenger.showSnackBar(
           SnackBar(
