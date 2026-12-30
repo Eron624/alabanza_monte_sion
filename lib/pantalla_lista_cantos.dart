@@ -736,6 +736,10 @@ class _PantallaListaCantosState extends State<PantallaListaCantos> {
         .replaceAll('&nbsp;', ' ')
         .replaceAll('&amp;', '&');
     var lineas = limpio.split('\n');
+    while (lineas.isNotEmpty &&
+        lineas.last.replaceAll(RegExp(r'<[^>]*>'), '').trim().isEmpty) {
+      lineas.removeLast();
+    }
     var bloques = <({Widget widget, double alturaEstimada})>[];
     final double anchoChar = _tamanoLetra * 0.62;
     final int charsPorLinea = (anchoDisponible / anchoChar).floor().clamp(
