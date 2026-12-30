@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:alabanza_monte_sion/services/update_service.dart';
 import 'package:alabanza_monte_sion/clases_aux/base_datos_local.dart';
 import 'package:alabanza_monte_sion/clases_aux/sesion_usuario.dart';
 import 'package:alabanza_monte_sion/clases_aux/configuracion_app.dart';
@@ -137,6 +138,7 @@ class _MyHomePageState extends State<MyHomePage> {
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _sincronizarCantos(silencioso: true);
+      UpdateService.checkForUpdate(context);
     });
   }
 

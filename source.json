@@ -1,0 +1,23 @@
+{
+  "name": "Alabanza Monte Sión",
+  "identifier": "com.eron624.alabanzamontesion",
+  "apps": [
+    {
+      "name": "Alabanza Monte Sión",
+      "bundleIdentifier": "com.example.alabanzaMonteSion",
+      "developerName": "Eron624",
+      "localizedDescription": "Aplicación de cantos y listas de Alabanza Monte Sión.",
+      "iconURL": "assets/images/ic_alabanza.png",
+      "versions": [
+        {
+          "version": "1.0.8",
+          "date": "2026-12-30",
+          "localizedDescription": "Versión 1.0.8 con sistema de actualización automática.",
+          "downloadURL": "https://github.com",
+          "androidDownloadURL": "https://github.com",
+          "size": 25000000
+        }
+      ]
+    }
+  ]
+}

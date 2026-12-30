@@ -1,0 +1,130 @@
+name: Build & Release (Android & iOS)
+
+on:
+  push:
+    tags:
+      - 'v*' # Se ejecuta automáticamente al subir un tag como v1.0.1
+
+permissions:
+  contents: write # Necesario para crear el Release y actualizar source.json
+
+jobs:
+  build_android:
+    name: Compilar Android APK
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: 'stable'
+
+      - name: Instalar dependencias
+        run: flutter pub get
+
+      - name: Compilar APK
+        run: flutter build apk --release
+
+      - name: Renombrar APK
+        run: mv build/app/outputs/flutter-apk/app-release.apk app-android.apk
+
+      - name: Subir artefacto Android
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-apk
+          path: app-android.apk
+
+  build_ios:
+    name: Compilar iOS IPA (Sin firmar para BariStore)
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: 'stable'
+
+      - name: Instalar dependencias
+        run: flutter pub get
+
+      - name: Compilar app iOS sin firmar
+        run: flutter build ios --release --no-codesign
+
+      - name: Empaquetar en .ipa
+        run: |
+          mkdir -p Payload
+          cp -r build/ios/iphoneos/Runner.app Payload/
+          zip -r app-ios.ipa Payload
+
+      - name: Subir artefacto iOS
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-ipa
+          path: app-ios.ipa
+
+  release_and_update_json:
+    name: Publicar Release y actualizar source.json
+    needs: [build_android, build_ios]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main # Descarga la rama main para actualizar source.json
+
+      - name: Descargar artefactos
+        uses: actions/download-artifact@v4
+        with:
+          merge-multiple: true
+
+      - name: Crear GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            app-android.apk
+            app-ios.ipa
+          generate_release_notes: true
+
+      - name: Actualizar source.json automáticamente
+        run: |
+          export TAG="${GITHUB_REF_NAME}"
+          export VERSION="${TAG#v}"
+          export DATE=$(date +%Y-%m-%d)
+          export IPA_SIZE=$(stat -c%s "app-ios.ipa")
+          export REPO_PATH="Eron624/alabanza_monte_sion/releases/download/${TAG}"
+          export IPA_URL="https://github.com{REPO_PATH}/app-ios.ipa"
+          export APK_URL="https://github.com{REPO_PATH}/app-android.apk"
+
+
+          python3 - << 'EOF'
+          import json, os
+
+          with open("source.json", "r", encoding="utf-8") as f:
+              data = json.load(f)
+
+          new_entry = {
+              "version": os.environ["VERSION"],
+              "date": os.environ["DATE"],
+              "localizedDescription": f"Actualización versión {os.environ['VERSION']}",
+              "downloadURL": os.environ["IPA_URL"],
+              "androidDownloadURL": os.environ["APK_URL"],
+              "size": int(os.environ["IPA_SIZE"])
+          }
+
+          data["apps"][0]["versions"].insert(0, new_entry)
+
+          with open("source.json", "w", encoding="utf-8") as f:
+              json.dump(data, f, indent=2, ensure_ascii=False)
+          EOF
+
+      - name: Guardar cambios de source.json en main
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@github.com"
+          git add source.json
+          git commit -m "Actualizar source.json a ${{ github.ref_name }}"
+          git push origin main
