@@ -36,6 +36,9 @@ class _PantallaListaCantosState extends State<PantallaListaCantos> {
   double _tamanoLetra = 13.5;
   bool _guardando = false;
   bool _sincronizando = false;
+  bool _modoCarrusel = false;
+  final PageController _pageController = PageController();
+  int _paginaActualCarrusel = 0;
   String? _usuarioLogueado;
   bool _puedeEditar = false;
 
@@ -137,6 +140,8 @@ class _PantallaListaCantosState extends State<PantallaListaCantos> {
     NotificadorCambiosFirebase.contextoListaAbierta = null;
     NotificadorCambiosFirebase.idListaAbierta = null;
     NotificadorCambiosFirebase.pantallaActual = 'inicio';
+
+    _pageController.dispose();
 
     super.dispose();
   }
@@ -710,6 +715,433 @@ class _PantallaListaCantosState extends State<PantallaListaCantos> {
     );
   }
 
+  List<({Widget widget, double alturaEstimada})>
+  _construirBloquesLetraConAltura({
+    required String htmlRaw,
+    required Color colorTextoBase,
+    required Color colorAcorde,
+    required Color fondoBody,
+    required int semitonos,
+    required bool usarBemoles,
+    required double anchoDisponible,
+  }) {
+    String limpio = htmlRaw
+        .replaceAll('<pre>', '')
+        .replaceAll('</pre>', '')
+        .replaceAll('<div></div>', '\n')
+        .replaceAll('<div>', '\n')
+        .replaceAll('</div>', '')
+        .replaceAll('<br>', '\n')
+        .replaceAll('<br/>', '\n')
+        .replaceAll('&nbsp;', ' ')
+        .replaceAll('&amp;', '&');
+    var lineas = limpio.split('\n');
+    var bloques = <({Widget widget, double alturaEstimada})>[];
+    final double anchoChar = _tamanoLetra * 0.62;
+    final int charsPorLinea = (anchoDisponible / anchoChar).floor().clamp(
+      15,
+      200,
+    );
+
+    int i = 0;
+    while (i < lineas.length) {
+      final String lineaActual = lineas[i];
+      final bool tieneAcordes = lineaActual.contains('<a>');
+      final String sinEtiquetas = lineaActual
+          .replaceAll(RegExp(r'<[^>]*>'), '')
+          .trim();
+      final bool esLineaSoloAcordes =
+          tieneAcordes &&
+          (i + 1 < lineas.length) &&
+          !lineas[i + 1].contains('<a>') &&
+          lineas[i + 1].trim().isNotEmpty &&
+          !sinEtiquetas.contains('[');
+
+      if (esLineaSoloAcordes) {
+        final charsAcordes = _parsearLineaConEstilos(
+          lineaHtml: lineaActual,
+          colorTextoBase: colorTextoBase,
+          colorAcorde: colorAcorde,
+          fondoBody: fondoBody,
+          semitonos: semitonos,
+          usarBemoles: usarBemoles,
+        );
+        final charsLetra = _parsearLineaConEstilos(
+          lineaHtml: lineas[i + 1],
+          colorTextoBase: colorTextoBase,
+          colorAcorde: colorAcorde,
+          fondoBody: fondoBody,
+          semitonos: semitonos,
+          usarBemoles: usarBemoles,
+        );
+        final int maxLen = charsAcordes.length > charsLetra.length
+            ? charsAcordes.length
+            : charsLetra.length;
+        var bloquesPalabra = <Widget>[];
+        int col = 0;
+        while (col < maxLen) {
+          int inicio = col;
+          while (col < maxLen) {
+            final cAc = col < charsAcordes.length
+                ? charsAcordes[col].char
+                : ' ';
+            final cLe = col < charsLetra.length ? charsLetra[col].char : ' ';
+            if (cAc == ' ' && cLe == ' ' && col > inicio) break;
+            col++;
+          }
+          while (col < maxLen) {
+            final cAc = col < charsAcordes.length
+                ? charsAcordes[col].char
+                : ' ';
+            final cLe = col < charsLetra.length ? charsLetra[col].char : ' ';
+            if (cAc != ' ' || cLe != ' ') break;
+            col++;
+          }
+          var spansArriba = <TextSpan>[];
+          var spansAbajo = <TextSpan>[];
+          for (int k = inicio; k < col; k++) {
+            spansArriba.add(
+              k < charsAcordes.length
+                  ? TextSpan(
+                      text: charsAcordes[k].char,
+                      style: charsAcordes[k].style,
+                    )
+                  : const TextSpan(text: ' '),
+            );
+            spansAbajo.add(
+              k < charsLetra.length
+                  ? TextSpan(
+                      text: charsLetra[k].char,
+                      style: charsLetra[k].style,
+                    )
+                  : const TextSpan(text: ' '),
+            );
+          }
+          bloquesPalabra.add(
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text.rich(
+                  TextSpan(
+                    style: TextStyle(
+                      fontFamily: 'JetBrainsMono',
+                      fontSize: _tamanoLetra,
+                      height: 1.15,
+                    ),
+                    children: spansArriba,
+                  ),
+                ),
+                Text.rich(
+                  TextSpan(
+                    style: TextStyle(
+                      fontFamily: 'JetBrainsMono',
+                      fontSize: _tamanoLetra,
+                      height: 1.25,
+                    ),
+                    children: spansAbajo,
+                  ),
+                ),
+              ],
+            ),
+          );
+        }
+
+        final int filasEnvueltas = (maxLen / charsPorLinea).ceil().clamp(1, 10);
+        final double altoBloque = (_tamanoLetra * 2.45 * filasEnvueltas) + 6.0;
+
+        bloques.add((
+          widget: Padding(
+            padding: const EdgeInsets.only(bottom: 4.0),
+            child: Wrap(children: bloquesPalabra),
+          ),
+          alturaEstimada: altoBloque,
+        ));
+        i += 2;
+      } else {
+        final charsLinea = _parsearLineaConEstilos(
+          lineaHtml: lineaActual,
+          colorTextoBase: colorTextoBase,
+          colorAcorde: colorAcorde,
+          fondoBody: fondoBody,
+          semitonos: semitonos,
+          usarBemoles: usarBemoles,
+        );
+        final int filasEnvueltas = (charsLinea.length / charsPorLinea)
+            .ceil()
+            .clamp(1, 10);
+        final double altoBloque = _tamanoLetra * 1.45 * filasEnvueltas;
+
+        bloques.add((
+          widget: Text.rich(
+            TextSpan(
+              style: TextStyle(
+                fontFamily: 'JetBrainsMono',
+                fontSize: _tamanoLetra,
+                height: 1.4,
+                color: colorTextoBase,
+              ),
+              children: charsLinea
+                  .map((c) => TextSpan(text: c.char, style: c.style))
+                  .toList(),
+            ),
+          ),
+          alturaEstimada: altoBloque,
+        ));
+        i += 1;
+      }
+    }
+    return bloques;
+  }
+
+  Widget _construirVistaCarrusel({
+    required Color colorTarjeta,
+    required Color colorTextoPrincipal,
+    required Color colorTextoSecundario,
+    required Color colorAcorde,
+    required Color colorBordeSuperior,
+  }) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        // Espacio útil dentro de la tarjeta descontando márgenes, encabezado del canto e indicador inferior
+        final double anchoUtil = (constraints.maxWidth - 44.0).clamp(
+          180.0,
+          1200.0,
+        );
+        final double altoUtilLetra = (constraints.maxHeight - 135.0).clamp(
+          120.0,
+          2000.0,
+        );
+
+        final List<
+          ({
+            int numeroCanto,
+            String titulo,
+            String autor,
+            String tonoMostrar,
+            int subPagina,
+            int totalSubPaginas,
+            List<Widget> contenido,
+          })
+        >
+        paginasCarrusel = [];
+
+        for (int index = 0; index < _cantosActuales.length; index++) {
+          final item = _cantosActuales[index];
+          final canto = item.canto;
+          final int semitonosBase = TransportadorTonos.calcularSemitonos(
+            item.tonoOriginal,
+            _tonosGuardados[index],
+          );
+          final int semitonosTotales =
+              (semitonosBase + _semitonosExtra[index]) % 12;
+          final String tonoActualEnVivo = _obtenerTonoActual(index);
+          final bool usarBemoles =
+              tonoActualEnVivo.contains('b') || tonoActualEnVivo == 'F';
+          final String tonoMostrar = TransportadorTonos.formatearNotacion(
+            tonoActualEnVivo,
+            usarLatina: ConfiguracionApp.notacionLatinaNotifier.value,
+          );
+
+          final bloques = _construirBloquesLetraConAltura(
+            htmlRaw: canto.letra,
+            colorTextoBase: colorTextoPrincipal,
+            colorAcorde: colorAcorde,
+            fondoBody: colorTarjeta,
+            semitonos: semitonosTotales,
+            usarBemoles: usarBemoles,
+            anchoDisponible: anchoUtil,
+          );
+
+          final List<List<Widget>> subPaginas = [];
+          List<Widget> paginaActual = [];
+          double alturaAcumulada = 0;
+
+          for (final b in bloques) {
+            if (paginaActual.isNotEmpty &&
+                alturaAcumulada + b.alturaEstimada > altoUtilLetra) {
+              subPaginas.add(paginaActual);
+              paginaActual = [];
+              alturaAcumulada = 0;
+            }
+            paginaActual.add(b.widget);
+            alturaAcumulada += b.alturaEstimada;
+          }
+          if (paginaActual.isNotEmpty) {
+            subPaginas.add(paginaActual);
+          }
+          if (subPaginas.isEmpty) {
+            subPaginas.add([const SizedBox.shrink()]);
+          }
+
+          for (int p = 0; p < subPaginas.length; p++) {
+            paginasCarrusel.add((
+              numeroCanto: index + 1,
+              titulo: canto.titulo,
+              autor: canto.autor,
+              tonoMostrar: tonoMostrar,
+              subPagina: p + 1,
+              totalSubPaginas: subPaginas.length,
+              contenido: subPaginas[p],
+            ));
+          }
+        }
+
+        final int indiceSeguro = _paginaActualCarrusel.clamp(
+          0,
+          paginasCarrusel.length - 1,
+        );
+
+        return Column(
+          children: [
+            Expanded(
+              child: PageView.builder(
+                controller: _pageController,
+                itemCount: paginasCarrusel.length,
+                onPageChanged: (idx) {
+                  setState(() => _paginaActualCarrusel = idx);
+                },
+                itemBuilder: (context, idx) {
+                  final pag = paginasCarrusel[idx];
+                  return Padding(
+                    padding: const EdgeInsets.fromLTRB(10, 10, 10, 4),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(12.0),
+                      child: Container(
+                        decoration: BoxDecoration(
+                          color: colorTarjeta,
+                          border: Border(
+                            top: BorderSide(
+                              color: colorBordeSuperior,
+                              width: 4.0,
+                            ),
+                            left: BorderSide(
+                              color: Colors.grey.withValues(alpha: 0.25),
+                            ),
+                            right: BorderSide(
+                              color: Colors.grey.withValues(alpha: 0.25),
+                            ),
+                            bottom: BorderSide(
+                              color: Colors.grey.withValues(alpha: 0.25),
+                            ),
+                          ),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            // Encabezado limpio (solo número, título, tono y autor)
+                            Padding(
+                              padding: const EdgeInsets.fromLTRB(12, 10, 12, 8),
+                              child: Row(
+                                children: [
+                                  CircleAvatar(
+                                    backgroundColor: colorBordeSuperior,
+                                    radius: 13,
+                                    child: Text(
+                                      '${pag.numeroCanto}',
+                                      style: const TextStyle(
+                                        color: Colors.white,
+                                        fontWeight: FontWeight.bold,
+                                        fontSize: 12,
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 10),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          '${pag.titulo} - (${pag.tonoMostrar})',
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: TextStyle(
+                                            color: colorTextoPrincipal,
+                                            fontFamily: 'Poppins',
+                                            fontWeight: FontWeight.bold,
+                                            fontSize: 15.5,
+                                          ),
+                                        ),
+                                        Text(
+                                          pag.autor,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: TextStyle(
+                                            color: colorTextoSecundario,
+                                            fontFamily: 'Poppins',
+                                            fontSize: 11.5,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  if (pag.totalSubPaginas > 1)
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 8,
+                                        vertical: 3,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: colorBordeSuperior.withValues(
+                                          alpha: 0.15,
+                                        ),
+                                        borderRadius: BorderRadius.circular(12),
+                                      ),
+                                      child: Text(
+                                        'Pág. ${pag.subPagina}/${pag.totalSubPaginas}',
+                                        style: TextStyle(
+                                          color: colorBordeSuperior,
+                                          fontWeight: FontWeight.bold,
+                                          fontSize: 11,
+                                          fontFamily: 'Poppins',
+                                        ),
+                                      ),
+                                    ),
+                                ],
+                              ),
+                            ),
+                            Divider(
+                              height: 1,
+                              color: Colors.grey.withValues(alpha: 0.25),
+                            ),
+                            // Sub-página de letra
+                            Expanded(
+                              child: Padding(
+                                padding: const EdgeInsets.all(12.0),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: pag.contenido,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ),
+            // Indicador inferior de progreso
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 6.0),
+              child: Text(
+                'Diapositiva ${indiceSeguro + 1} de ${paginasCarrusel.length}  •  Canto ${paginasCarrusel[indiceSeguro].numeroCanto} de ${_cantosActuales.length}',
+                style: TextStyle(
+                  color: colorTextoSecundario,
+                  fontSize: 12,
+                  fontFamily: 'Poppins',
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
     Widget _construirResumenLista() {
     final bool esOscuro = Theme.of(context).brightness == Brightness.dark;
     const Color colorPrimario = Color.fromARGB(255, 55, 85, 255);
@@ -937,6 +1369,27 @@ class _PantallaListaCantosState extends State<PantallaListaCantos> {
           ],
         ),
         actions: [
+          if (_cantosActuales.isNotEmpty)
+            IconButton(
+              tooltip: _modoCarrusel
+                  ? 'Vista lista vertical'
+                  : 'Vista carrusel',
+              icon: Icon(
+                _modoCarrusel
+                    ? Icons.view_agenda_rounded
+                    : Icons.view_carousel_rounded,
+                color: Colors.white,
+              ),
+              onPressed: () {
+                setState(() {
+                  _modoCarrusel = !_modoCarrusel;
+                  _paginaActualCarrusel = 0;
+                });
+                if (_modoCarrusel && _pageController.hasClients) {
+                  _pageController.jumpToPage(0);
+                }
+              },
+            ),
           if (_puedeEditar)
             IconButton(
               tooltip: 'Editar lista',
@@ -1238,6 +1691,14 @@ class _PantallaListaCantosState extends State<PantallaListaCantos> {
                       fontSize: 16,
                     ),
                   ),
+                )
+              : _modoCarrusel
+              ? _construirVistaCarrusel(
+                  colorTarjeta: colorTarjeta,
+                  colorTextoPrincipal: colorTextoPrincipal,
+                  colorTextoSecundario: colorTextoSecundario,
+                  colorAcorde: colorAcorde,
+                  colorBordeSuperior: colorBordeSuperior,
                 )
               : RefreshIndicator(
                   color: colorBordeSuperior,
