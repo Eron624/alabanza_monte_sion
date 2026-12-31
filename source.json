@@ -11,6 +11,14 @@
       "versions": [
         {
           "version": "1.0.8",
+          "date": "2026-12-31",
+          "localizedDescription": "Actualización versión 1.0.8",
+          "downloadURL": "https://github.com{REPO_PATH}/app-ios.ipa",
+          "androidDownloadURL": "https://github.com{REPO_PATH}/app-android.apk",
+          "size": 18034841
+        },
+        {
+          "version": "1.0.8",
           "date": "2026-12-30",
           "localizedDescription": "Versión 1.0.8 con sistema de actualización automática.",
           "downloadURL": "https://github.com",
