@@ -559,26 +559,28 @@ class _PantallaListaCantosState extends State<PantallaListaCantos> {
     final lineasOriginales = limpio.split('\n');
     final List<String> lineasFiltradas = [];
 
-    for (final linea in lineasOriginales) {
+        for (final linea in lineasOriginales) {
       final tieneAcordes = linea.contains('<a>');
       final sinAcordesNiTags = linea
           .replaceAll(RegExp(r'<a>.*?<\/a>'), '')
           .replaceAll(RegExp(r'<[^>]*>'), '')
           .trim();
 
-      // Si la línea tenía acordes y al quitarlos quedó vacía (o solo eran espacios/barras de compás), se omite por completo
+      // Si la línea tenía acordes y al quitarlos solo quedaron espacios, barras, paréntesis, puntos o guiones, se omite por completo
       if (tieneAcordes &&
-          sinAcordesNiTags.replaceAll(RegExp(r'[\s|/\\-]+'), '').isEmpty) {
+          sinAcordesNiTags
+              .replaceAll(RegExp(r'[\s|/\\().\-–—]+'), '')
+              .isEmpty) {
         continue;
       }
 
-      // Si tenía acordes mezclados con letra en la misma línea, borra solo los acordes
-      final lineaLimpia = linea.replaceAll(RegExp(r'<a>.*?<\/a>'), '');
+      // Si era una línea con letra mezclada (ej. "(<a>G</a>) Alabaré"), limpia también paréntesis o barras que rodeaban al acorde
+      final lineaLimpia = linea
+          .replaceAll(RegExp(r'\(\s*<a>.*?<\/a>\s*\)'), '')
+          .replaceAll(RegExp(r'<a>.*?<\/a>\s*\/\s*<a>.*?<\/a>'), '')
+          .replaceAll(RegExp(r'<a>.*?<\/a>'), '');
       lineasFiltradas.add(lineaLimpia);
     }
-
-    return lineasFiltradas.join('\n');
-  }
 
   Widget _construirLetraNativa({
     required String htmlRaw,

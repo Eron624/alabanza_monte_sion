@@ -101,8 +101,8 @@ jobs:
           export DATE=$(date +%Y-%m-%d)
           export IPA_SIZE=$(stat -c%s "AlabanzaMonteSion.ipa")
           export REPO_PATH="Eron624/alabanza_monte_sion/releases/download/${TAG}"
-          export IPA_URL="https://github.com${REPO_PATH}/AlabanzaMonteSion.ipa"
-          export APK_URL="https://github.com${REPO_PATH}/AlabanzaMonteSion.apk"
+          export IPA_URL="https://github.com/${REPO_PATH}/AlabanzaMonteSion.ipa"
+          export APK_URL="https://github.com/${REPO_PATH}/AlabanzaMonteSion.apk"
 
 
           python3 - << 'EOF'
