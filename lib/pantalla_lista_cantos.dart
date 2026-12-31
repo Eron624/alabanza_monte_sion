@@ -582,6 +582,9 @@ class _PantallaListaCantosState extends State<PantallaListaCantos> {
       lineasFiltradas.add(lineaLimpia);
     }
 
+    return lineasFiltradas.join('\n');
+  }
+
   Widget _construirLetraNativa({
     required String htmlRaw,
     required Color colorTextoBase,
