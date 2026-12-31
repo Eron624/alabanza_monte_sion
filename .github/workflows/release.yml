@@ -27,17 +27,22 @@ jobs:
       - name: Instalar dependencias
         run: flutter pub get
 
+      - name: Restaurar Keystore de firma
+        run: echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 -d > android/app/alabanza-key.jks
+
       - name: Compilar APK
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
         run: flutter build apk --release
 
       - name: Renombrar APK
-        run: mv build/app/outputs/flutter-apk/app-release.apk app-android.apk
+        run: mv build/app/outputs/flutter-apk/app-release.apk AlabanzaMonteSion.apk
 
       - name: Subir artefacto Android
         uses: actions/upload-artifact@v4
         with:
           name: android-apk
-          path: app-android.apk
+          path: AlabanzaMonteSion.apk
 
   build_ios:
     name: Compilar iOS IPA (Sin firmar para BariStore)
@@ -85,7 +90,7 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           files: |
-            app-android.apk
+            AlabanzaMonteSion.apk
             app-ios.ipa
           generate_release_notes: true
 
@@ -97,7 +102,7 @@ jobs:
           export IPA_SIZE=$(stat -c%s "app-ios.ipa")
           export REPO_PATH="Eron624/alabanza_monte_sion/releases/download/${TAG}"
           export IPA_URL="https://github.com{REPO_PATH}/app-ios.ipa"
-          export APK_URL="https://github.com{REPO_PATH}/app-android.apk"
+          export APK_URL="https://github.com{REPO_PATH}/AlabanzaMonteSion.apk"
 
 
           python3 - << 'EOF'

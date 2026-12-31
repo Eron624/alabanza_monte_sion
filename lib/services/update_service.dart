@@ -90,7 +90,7 @@ class UpdateService {
 
   static void _updateAndroid(String apkUrl) {
     OtaUpdate()
-        .execute(apkUrl, destinationFilename: 'alabanza_monte_sion.apk')
+        .execute(apkUrl, destinationFilename: 'AlabanzaMonteSion.apk')
         .listen((OtaEvent event) {
           debugPrint('Descarga Android: ${event.status} (${event.value}%)');
         });
