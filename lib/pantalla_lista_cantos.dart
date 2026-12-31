@@ -37,6 +37,7 @@ class _PantallaListaCantosState extends State<PantallaListaCantos> {
   bool _guardando = false;
   bool _sincronizando = false;
   bool _modoCarrusel = false;
+  bool _soloLetra = false;
   final PageController _pageController = PageController();
   int _paginaActualCarrusel = 0;
   String? _usuarioLogueado;
@@ -87,6 +88,8 @@ class _PantallaListaCantosState extends State<PantallaListaCantos> {
   void initState() {
     super.initState();
     _tamanoLetra = ConfiguracionApp.tamanoLetraCantoNotifier.value;
+    _soloLetra = ConfiguracionApp.soloLetraNotifier.value;
+    ConfiguracionApp.soloLetraNotifier.addListener(_sincronizarSoloLetraGlobal);
     if (ConfiguracionApp.pantallaActivaNotifier.value) {
       WakelockPlus.enable();
     }
@@ -125,6 +128,14 @@ class _PantallaListaCantosState extends State<PantallaListaCantos> {
     }
   }
 
+  void _sincronizarSoloLetraGlobal() {
+    if (mounted) {
+      setState(() {
+        _soloLetra = ConfiguracionApp.soloLetraNotifier.value;
+      });
+    }
+  }
+
   @override
   void dispose() {
     SesionUsuario.usuarioNotifier.removeListener(_alCambiarSesionGlobal);
@@ -133,6 +144,10 @@ class _PantallaListaCantosState extends State<PantallaListaCantos> {
     );
     ConfiguracionApp.tamanoLetraCantoNotifier.removeListener(
       _sincronizarTamanoGlobal,
+    );
+
+    ConfiguracionApp.soloLetraNotifier.removeListener(
+      _sincronizarSoloLetraGlobal,
     );
     WakelockPlus.disable();
 
@@ -527,14 +542,7 @@ class _PantallaListaCantosState extends State<PantallaListaCantos> {
     return resultado;
   }
 
-  Widget _construirLetraNativa({
-    required String htmlRaw,
-    required Color colorTextoBase,
-    required Color colorAcorde,
-    required Color fondoBody,
-    required int semitonos,
-    required bool usarBemoles,
-  }) {
+  String _prepararHtmlSegunModo(String htmlRaw) {
     String limpio = htmlRaw
         .replaceAll('<pre>', '')
         .replaceAll('</pre>', '')
@@ -545,6 +553,42 @@ class _PantallaListaCantosState extends State<PantallaListaCantos> {
         .replaceAll('<br/>', '\n')
         .replaceAll('&nbsp;', ' ')
         .replaceAll('&amp;', '&');
+
+    if (!_soloLetra) return limpio;
+
+    final lineasOriginales = limpio.split('\n');
+    final List<String> lineasFiltradas = [];
+
+    for (final linea in lineasOriginales) {
+      final tieneAcordes = linea.contains('<a>');
+      final sinAcordesNiTags = linea
+          .replaceAll(RegExp(r'<a>.*?<\/a>'), '')
+          .replaceAll(RegExp(r'<[^>]*>'), '')
+          .trim();
+
+      // Si la línea tenía acordes y al quitarlos quedó vacía (o solo eran espacios/barras de compás), se omite por completo
+      if (tieneAcordes &&
+          sinAcordesNiTags.replaceAll(RegExp(r'[\s|/\\-]+'), '').isEmpty) {
+        continue;
+      }
+
+      // Si tenía acordes mezclados con letra en la misma línea, borra solo los acordes
+      final lineaLimpia = linea.replaceAll(RegExp(r'<a>.*?<\/a>'), '');
+      lineasFiltradas.add(lineaLimpia);
+    }
+
+    return lineasFiltradas.join('\n');
+  }
+
+  Widget _construirLetraNativa({
+    required String htmlRaw,
+    required Color colorTextoBase,
+    required Color colorAcorde,
+    required Color fondoBody,
+    required int semitonos,
+    required bool usarBemoles,
+  }) {
+    String limpio = _prepararHtmlSegunModo(htmlRaw);
     var lineas = limpio.split('\n');
     var widgetsLineas = <Widget>[];
     int i = 0;
@@ -725,16 +769,7 @@ class _PantallaListaCantosState extends State<PantallaListaCantos> {
     required bool usarBemoles,
     required double anchoDisponible,
   }) {
-    String limpio = htmlRaw
-        .replaceAll('<pre>', '')
-        .replaceAll('</pre>', '')
-        .replaceAll('<div></div>', '\n')
-        .replaceAll('<div>', '\n')
-        .replaceAll('</div>', '')
-        .replaceAll('<br>', '\n')
-        .replaceAll('<br/>', '\n')
-        .replaceAll('&nbsp;', ' ')
-        .replaceAll('&amp;', '&');
+    String limpio = _prepararHtmlSegunModo(htmlRaw);
     var lineas = limpio.split('\n');
     while (lineas.isNotEmpty &&
         lineas.last.replaceAll(RegExp(r'<[^>]*>'), '').trim().isEmpty) {
@@ -1394,6 +1429,29 @@ class _PantallaListaCantosState extends State<PantallaListaCantos> {
                 }
               },
             ),
+            if (_cantosActuales.isNotEmpty)
+            IconButton(
+              tooltip: _soloLetra ? 'Mostrar acordes' : 'Solo letra (sin acordes)',
+              icon: Icon(
+                _soloLetra
+                    ? Icons.music_off_rounded
+                    : Icons.music_note_rounded,
+                color: Colors.white,
+              ),
+              onPressed: () {
+                final nuevoValor = !_soloLetra;
+                setState(() {
+                  _soloLetra = nuevoValor;
+                  if (_modoCarrusel) {
+                    _paginaActualCarrusel = 0;
+                  }
+                });
+                ConfiguracionApp.cambiarSoloLetra(nuevoValor);
+                if (_modoCarrusel && _pageController.hasClients) {
+                  _pageController.jumpToPage(0);
+                }
+              },
+            ),
           if (_puedeEditar)
             IconButton(
               tooltip: 'Editar lista',
@@ -1853,127 +1911,128 @@ class _PantallaListaCantosState extends State<PantallaListaCantos> {
                                           ],
                                         ),
                                       ),
-                                      Container(
-                                        width: double.infinity,
-                                        decoration: BoxDecoration(
-                                          border: Border(
-                                            top: BorderSide(
-                                              color: esOscuro
-                                                  ? Colors.white12
-                                                  : Colors.black12,
-                                              width: 1.5,
-                                            ),
-                                            bottom: BorderSide(
-                                              color: esOscuro
-                                                  ? Colors.white12
-                                                  : Colors.black12,
-                                              width: 1.5,
+                                      if (!_soloLetra)
+                                        Container(
+                                          width: double.infinity,
+                                          decoration: BoxDecoration(
+                                            border: Border(
+                                              top: BorderSide(
+                                                color: esOscuro
+                                                    ? Colors.white12
+                                                    : Colors.black12,
+                                                width: 1.5,
+                                              ),
+                                              bottom: BorderSide(
+                                                color: esOscuro
+                                                    ? Colors.white12
+                                                    : Colors.black12,
+                                                width: 1.5,
+                                              ),
                                             ),
                                           ),
-                                        ),
-                                        child: Column(
-                                          children: [
-                                            InkWell(
-                                              onTap: () {
-                                                setState(() {
-                                                  _collapseAbierto[index] =
-                                                      !_collapseAbierto[index];
-                                                });
-                                              },
-                                              child: Padding(
-                                                padding:
-                                                    const EdgeInsets.symmetric(
-                                                      vertical: 6.0,
-                                                    ),
-                                                child: Center(
-                                                  child: AnimatedRotation(
-                                                    turns:
-                                                        _collapseAbierto[index]
-                                                        ? 0.5
-                                                        : 0.0,
-                                                    duration: const Duration(
-                                                      milliseconds: 250,
-                                                    ),
-                                                    child: Icon(
-                                                      Icons
-                                                          .keyboard_arrow_down_rounded,
-                                                      size: 24,
-                                                      color:
-                                                          colorTextoPrincipal,
+                                          child: Column(
+                                            children: [
+                                              InkWell(
+                                                onTap: () {
+                                                  setState(() {
+                                                    _collapseAbierto[index] =
+                                                        !_collapseAbierto[index];
+                                                  });
+                                                },
+                                                child: Padding(
+                                                  padding:
+                                                      const EdgeInsets.symmetric(
+                                                        vertical: 6.0,
+                                                      ),
+                                                  child: Center(
+                                                    child: AnimatedRotation(
+                                                      turns:
+                                                          _collapseAbierto[index]
+                                                          ? 0.5
+                                                          : 0.0,
+                                                      duration: const Duration(
+                                                        milliseconds: 250,
+                                                      ),
+                                                      child: Icon(
+                                                        Icons
+                                                            .keyboard_arrow_down_rounded,
+                                                        size: 24,
+                                                        color:
+                                                            colorTextoPrincipal,
+                                                      ),
                                                     ),
                                                   ),
                                                 ),
                                               ),
-                                            ),
-                                            AnimatedCrossFade(
-                                              firstChild: const SizedBox(
-                                                width: double.infinity,
-                                              ),
-                                              secondChild: Padding(
-                                                padding: const EdgeInsets.only(
-                                                  top: 4.0,
-                                                  bottom: 12.0,
+                                              AnimatedCrossFade(
+                                                firstChild: const SizedBox(
+                                                  width: double.infinity,
                                                 ),
-                                                child: Wrap(
-                                                  alignment:
-                                                      WrapAlignment.center,
-                                                  spacing: 14.0,
-                                                  runSpacing: 8.0,
-                                                  children: [
-                                                    _botonCircularTono(
-                                                      etiqueta: '- 1',
-                                                      colorPrimario:
-                                                          colorBordeSuperior,
-                                                      onPressed: () =>
-                                                          _modificarTonoEnVivo(
-                                                            index,
-                                                            -2,
-                                                          ),
-                                                    ),
-                                                    _botonCircularTono(
-                                                      etiqueta: '- ½',
-                                                      colorPrimario:
-                                                          colorBordeSuperior,
-                                                      onPressed: () =>
-                                                          _modificarTonoEnVivo(
-                                                            index,
-                                                            -1,
-                                                          ),
-                                                    ),
-                                                    _botonCircularTono(
-                                                      etiqueta: '+ ½',
-                                                      colorPrimario:
-                                                          colorBordeSuperior,
-                                                      onPressed: () =>
-                                                          _modificarTonoEnVivo(
-                                                            index,
-                                                            1,
-                                                          ),
-                                                    ),
-                                                    _botonCircularTono(
-                                                      etiqueta: '+ 1',
-                                                      colorPrimario:
-                                                          colorBordeSuperior,
-                                                      onPressed: () =>
-                                                          _modificarTonoEnVivo(
-                                                            index,
-                                                            2,
-                                                          ),
-                                                    ),
-                                                  ],
+                                                secondChild: Padding(
+                                                  padding: const EdgeInsets.only(
+                                                    top: 4.0,
+                                                    bottom: 12.0,
+                                                  ),
+                                                  child: Wrap(
+                                                    alignment:
+                                                        WrapAlignment.center,
+                                                    spacing: 14.0,
+                                                    runSpacing: 8.0,
+                                                    children: [
+                                                      _botonCircularTono(
+                                                        etiqueta: '- 1',
+                                                        colorPrimario:
+                                                            colorBordeSuperior,
+                                                        onPressed: () =>
+                                                            _modificarTonoEnVivo(
+                                                              index,
+                                                              -2,
+                                                            ),
+                                                      ),
+                                                      _botonCircularTono(
+                                                        etiqueta: '- ½',
+                                                        colorPrimario:
+                                                            colorBordeSuperior,
+                                                        onPressed: () =>
+                                                            _modificarTonoEnVivo(
+                                                              index,
+                                                              -1,
+                                                            ),
+                                                      ),
+                                                      _botonCircularTono(
+                                                        etiqueta: '+ ½',
+                                                        colorPrimario:
+                                                            colorBordeSuperior,
+                                                        onPressed: () =>
+                                                            _modificarTonoEnVivo(
+                                                              index,
+                                                              1,
+                                                            ),
+                                                      ),
+                                                      _botonCircularTono(
+                                                        etiqueta: '+ 1',
+                                                        colorPrimario:
+                                                            colorBordeSuperior,
+                                                        onPressed: () =>
+                                                            _modificarTonoEnVivo(
+                                                              index,
+                                                              2,
+                                                            ),
+                                                      ),
+                                                    ],
+                                                  ),
+                                                ),
+                                                crossFadeState:
+                                                    _collapseAbierto[index]
+                                                    ? CrossFadeState.showSecond
+                                                    : CrossFadeState.showFirst,
+                                                duration: const Duration(
+                                                  milliseconds: 250,
                                                 ),
                                               ),
-                                              crossFadeState:
-                                                  _collapseAbierto[index]
-                                                  ? CrossFadeState.showSecond
-                                                  : CrossFadeState.showFirst,
-                                              duration: const Duration(
-                                                milliseconds: 250,
-                                              ),
-                                            ),
-                                          ],
+                                            ],
+                                          ),
                                         ),
-                                      ),
                                       Padding(
                                         padding: const EdgeInsets.all(10.0),
                                         child: _construirLetraNativa(

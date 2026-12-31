@@ -259,7 +259,7 @@ class _PantallaConfiguracionState extends State<PantallaConfiguracion> {
                 color: colorTarjeta,
                 borderRadius: BorderRadius.circular(12.0),
               ),
-child: ValueListenableBuilder(
+              child: ValueListenableBuilder(
                 valueListenable: ConfiguracionApp.escalaInterfazNotifier,
                 builder: (context, escalaActual, _) {
                   final porcentaje = (escalaActual * 100).round();
@@ -449,6 +449,43 @@ child: ValueListenableBuilder(
               ),
               child: Column(
                 children: [
+                  ValueListenableBuilder<bool>(
+                    valueListenable: ConfiguracionApp.soloLetraNotifier,
+                    builder: (context, soloLetra, _) {
+                      return SwitchListTile(
+                        secondary: const Icon(
+                          Icons.music_off_rounded,
+                          color: colorPrimario,
+                        ),
+                        title: Text(
+                          'Modo solo letra',
+                          style: TextStyle(
+                            fontFamily: 'Poppins',
+                            fontWeight: FontWeight.w600,
+                            fontSize: 14.5,
+                            color: colorTextoPrincipal,
+                          ),
+                        ),
+                        subtitle: Text(
+                          'Oculta los acordes y controles de tono en las listas',
+                          style: TextStyle(
+                            fontFamily: 'Poppins',
+                            fontSize: 12.0,
+                            color: colorTextoSecundario,
+                          ),
+                        ),
+                        value: soloLetra,
+                        activeTrackColor: colorPrimario,
+                        onChanged: (valor) {
+                          ConfiguracionApp.cambiarSoloLetra(valor);
+                        },
+                      );
+                    },
+                  ),
+                  Divider(
+                    height: 1,
+                    color: esOscuro ? Colors.white12 : Colors.black12,
+                  ),
                   ValueListenableBuilder(
                     valueListenable: ConfiguracionApp.pantallaActivaNotifier,
                     builder: (context, activa, _) {

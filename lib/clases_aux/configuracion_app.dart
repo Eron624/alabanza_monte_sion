@@ -8,6 +8,7 @@ class ConfiguracionApp {
   static const String _keyTamanoLetraCanto = 'config_tamano_letra_canto';
   static const String _keyPantallaActiva = 'config_pantalla_activa';
   static const String _keyNotacionLatina = 'config_notacion_latina';
+  static const String _keySoloLetra = 'config_solo_letra';
 
   static final ValueNotifier<ThemeMode> temaNotifier = ValueNotifier<ThemeMode>(
     ThemeMode.system,
@@ -22,6 +23,9 @@ class ConfiguracionApp {
     true,
   );
   static final ValueNotifier<bool> notacionLatinaNotifier = ValueNotifier<bool>(
+    false,
+  );
+  static final ValueNotifier<bool> soloLetraNotifier = ValueNotifier<bool>(
     false,
   );
 
@@ -42,6 +46,7 @@ class ConfiguracionApp {
         prefs.getDouble(_keyTamanoLetraCanto) ?? 13.5;
     pantallaActivaNotifier.value = prefs.getBool(_keyPantallaActiva) ?? true;
     notacionLatinaNotifier.value = prefs.getBool(_keyNotacionLatina) ?? false;
+    soloLetraNotifier.value = prefs.getBool(_keySoloLetra) ?? false;
 
     if (pantallaActivaNotifier.value) {
       await WakelockPlus.enable();
@@ -87,5 +92,11 @@ class ConfiguracionApp {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool(_keyNotacionLatina, latina);
     notacionLatinaNotifier.value = latina;
+  }
+
+  static Future<void> cambiarSoloLetra(bool soloLetra) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_keySoloLetra, soloLetra);
+    soloLetraNotifier.value = soloLetra;
   }
 }
