@@ -10,6 +10,14 @@
       "iconURL": "assets/images/ic_alabanza.png",
       "versions": [
         {
+          "version": "1.0.9",
+          "date": "2026-12-31",
+          "localizedDescription": "Actualización versión 1.0.9",
+          "downloadURL": "https://github.comEron624/alabanza_monte_sion/releases/download/v1.0.9/AlabanzaMonteSion.ipa",
+          "androidDownloadURL": "https://github.comEron624/alabanza_monte_sion/releases/download/v1.0.9/AlabanzaMonteSion.apk",
+          "size": 18039005
+        },
+        {
           "version": "1.0.8",
           "date": "2026-12-31",
           "localizedDescription": "Actualización versión 1.0.8",
