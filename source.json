@@ -13,6 +13,14 @@
           "version": "1.0.8",
           "date": "2026-12-31",
           "localizedDescription": "Actualización versión 1.0.8",
+          "downloadURL": "https://github.comEron624/alabanza_monte_sion/releases/download/v1.0.8/AlabanzaMonteSion.ipa",
+          "androidDownloadURL": "https://github.comEron624/alabanza_monte_sion/releases/download/v1.0.8/AlabanzaMonteSion.apk",
+          "size": 18034842
+        },
+        {
+          "version": "1.0.8",
+          "date": "2026-12-31",
+          "localizedDescription": "Actualización versión 1.0.8",
           "downloadURL": "https://github.com{REPO_PATH}/app-ios.ipa",
           "androidDownloadURL": "https://github.com{REPO_PATH}/AlabanzaMonteSion.apk",
           "size": 18034844
