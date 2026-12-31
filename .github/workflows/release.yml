@@ -60,17 +60,17 @@ jobs:
       - name: Compilar app iOS sin firmar
         run: flutter build ios --release --no-codesign
 
-      - name: Empaquetar en .ipa
+      - name: Empaquetar IPA sin firma
         run: |
           mkdir -p Payload
           cp -r build/ios/iphoneos/Runner.app Payload/
-          zip -r app-ios.ipa Payload
+          zip -r AlabanzaMonteSion.ipa Payload
 
       - name: Subir artefacto iOS
         uses: actions/upload-artifact@v4
         with:
           name: ios-ipa
-          path: app-ios.ipa
+          path: AlabanzaMonteSion.ipa
 
   release_and_update_json:
     name: Publicar Release y actualizar source.json
@@ -91,7 +91,7 @@ jobs:
         with:
           files: |
             AlabanzaMonteSion.apk
-            app-ios.ipa
+            AlabanzaMonteSion.ipa
           generate_release_notes: true
 
       - name: Actualizar source.json automáticamente
@@ -99,10 +99,10 @@ jobs:
           export TAG="${GITHUB_REF_NAME}"
           export VERSION="${TAG#v}"
           export DATE=$(date +%Y-%m-%d)
-          export IPA_SIZE=$(stat -c%s "app-ios.ipa")
+          export IPA_SIZE=$(stat -c%s "AlabanzaMonteSion.ipa")
           export REPO_PATH="Eron624/alabanza_monte_sion/releases/download/${TAG}"
-          export IPA_URL="https://github.com{REPO_PATH}/app-ios.ipa"
-          export APK_URL="https://github.com{REPO_PATH}/AlabanzaMonteSion.apk"
+          export IPA_URL="https://github.com${REPO_PATH}/AlabanzaMonteSion.ipa"
+          export APK_URL="https://github.com${REPO_PATH}/AlabanzaMonteSion.apk"
 
 
           python3 - << 'EOF'
