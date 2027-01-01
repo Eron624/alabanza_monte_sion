@@ -23,6 +23,8 @@ class _PantallaTodosCantosState extends State<PantallaTodosCantos> {
   bool _cargando = true;
   bool _agregandoCanto = false;
   int? _indiceExpandido;
+  final ScrollController _scrollController = ScrollController();
+  bool _mostrarBotonArriba = false;
 
   Completer<String>? _completerWeb;
   WebViewController? _webController;
@@ -31,6 +33,22 @@ class _PantallaTodosCantosState extends State<PantallaTodosCantos> {
   void initState() {
     super.initState();
     _cargarDatos();
+    _scrollController.addListener(_alHacerScroll);
+  }
+
+  void _alHacerScroll() {
+    final mostrar =
+        _scrollController.hasClients && _scrollController.offset > 350;
+    if (mostrar != _mostrarBotonArriba && mounted) {
+      setState(() => _mostrarBotonArriba = mostrar);
+    }
+  }
+
+  @override
+  void dispose() {
+    _scrollController.removeListener(_alHacerScroll);
+    _scrollController.dispose();
+    super.dispose();
   }
 
   WebViewController _obtenerWebController() {
@@ -115,6 +133,22 @@ class _PantallaTodosCantosState extends State<PantallaTodosCantos> {
           ],
         ),
       ),
+      floatingActionButton: _mostrarBotonArriba
+       ? FloatingActionButton.small(
+           heroTag: 'btnArribaTodosCantos',
+           tooltip: 'Volver arriba',
+           backgroundColor: colorPrimario,
+           foregroundColor: Colors.white,
+           onPressed: () {
+             _scrollController.animateTo(
+               0,
+               duration: const Duration(milliseconds: 450),
+               curve: Curves.easeOutCubic,
+             );
+           },
+           child: const Icon(Icons.keyboard_arrow_up_rounded, size: 26),
+         )
+       : null,
       body: Stack(
         children: [
           if (_webController != null)
@@ -219,6 +253,7 @@ class _PantallaTodosCantosState extends State<PantallaTodosCantos> {
                               if (ok) await _cargarDatos();
                             },
                             child: ListView.separated(
+                              controller: _scrollController,
                               physics: const AlwaysScrollableScrollPhysics(),
                                 itemCount: _cantos.length,
                                 separatorBuilder: (context, index) => Divider(

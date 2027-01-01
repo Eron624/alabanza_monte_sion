@@ -40,6 +40,8 @@ class _PantallaListaCantosState extends State<PantallaListaCantos> {
   bool _soloLetra = false;
   final PageController _pageController = PageController();
   int _paginaActualCarrusel = 0;
+  final ScrollController _scrollVerticalController = ScrollController();
+  bool _mostrarBotonArriba = false;
   String? _usuarioLogueado;
   bool _puedeEditar = false;
 
@@ -96,6 +98,7 @@ class _PantallaListaCantosState extends State<PantallaListaCantos> {
     _cargarSesion();
     SesionUsuario.usuarioNotifier.addListener(_alCambiarSesionGlobal);
     _inicializarDatos(widget.cantos);
+    _scrollVerticalController.addListener(_alHacerScrollVertical);
     ConfiguracionApp.notacionLatinaNotifier.addListener(_actualizarVistaConfig);
     ConfiguracionApp.tamanoLetraCantoNotifier.addListener(
       _sincronizarTamanoGlobal,
@@ -136,6 +139,25 @@ class _PantallaListaCantosState extends State<PantallaListaCantos> {
     }
   }
 
+  void _alHacerScrollVertical() {
+  final mostrar =
+      _scrollVerticalController.hasClients &&
+      _scrollVerticalController.offset > 350;
+  if (mostrar != _mostrarBotonArriba && mounted) {
+    setState(() => _mostrarBotonArriba = mostrar);
+  }
+}
+
+void _subirArriba() {
+  if (_scrollVerticalController.hasClients) {
+    _scrollVerticalController.animateTo(
+      0,
+      duration: const Duration(milliseconds: 450),
+      curve: Curves.easeOutCubic,
+    );
+  }
+}
+
   @override
   void dispose() {
     SesionUsuario.usuarioNotifier.removeListener(_alCambiarSesionGlobal);
@@ -155,6 +177,9 @@ class _PantallaListaCantosState extends State<PantallaListaCantos> {
     NotificadorCambiosFirebase.contextoListaAbierta = null;
     NotificadorCambiosFirebase.idListaAbierta = null;
     NotificadorCambiosFirebase.pantallaActual = 'inicio';
+
+    _scrollVerticalController.removeListener(_alHacerScrollVertical);
+    _scrollVerticalController.dispose();
 
     _pageController.dispose();
 
@@ -1686,6 +1711,16 @@ class _PantallaListaCantosState extends State<PantallaListaCantos> {
           ],
         ),
       ),
+      floatingActionButton: (!_modoCarrusel && _mostrarBotonArriba)
+       ? FloatingActionButton.small(
+           heroTag: 'btnArribaListaCantos',
+           tooltip: 'Volver arriba',
+           backgroundColor: colorBordeSuperior,
+           foregroundColor: Colors.white,
+           onPressed: _subirArriba,
+           child: const Icon(Icons.keyboard_arrow_up_rounded, size: 26),
+         )
+       : null,
       bottomNavigationBar: (_hayCambiosSinGuardar && _puedeEditar)
           ? SafeArea(
               child: Container(
@@ -1771,6 +1806,7 @@ class _PantallaListaCantosState extends State<PantallaListaCantos> {
                   color: colorBordeSuperior,
                   onRefresh: _sincronizarListaActual,
                   child: SingleChildScrollView(
+                    controller: _scrollVerticalController,
                     physics: const AlwaysScrollableScrollPhysics(),
                     padding: const EdgeInsets.all(10.0),
                     child: Column(

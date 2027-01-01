@@ -24,6 +24,8 @@ class _PantallaTodasListasState extends State<PantallaTodasListas> {
   bool _eliminando = false;
   bool _puedeEditar = false;
   int? _indiceExpandido;
+  final ScrollController _scrollController = ScrollController();
+  bool _mostrarBotonArriba = false;
 
   Completer<String>? _completerWeb;
   WebViewController? _webController;
@@ -33,11 +35,22 @@ class _PantallaTodasListasState extends State<PantallaTodasListas> {
     super.initState();
     _cargarListas();
     SesionUsuario.usuarioNotifier.addListener(_cargarListas);
+    _scrollController.addListener(_alHacerScroll);
+  }
+
+  void _alHacerScroll() {
+    final mostrar =
+        _scrollController.hasClients && _scrollController.offset > 350;
+    if (mostrar != _mostrarBotonArriba && mounted) {
+      setState(() => _mostrarBotonArriba = mostrar);
+    }
   }
 
   @override
   void dispose() {
     SesionUsuario.usuarioNotifier.removeListener(_cargarListas);
+    _scrollController.removeListener(_alHacerScroll);
+    _scrollController.dispose();
     super.dispose();
   }
 
@@ -317,6 +330,22 @@ class _PantallaTodasListasState extends State<PantallaTodasListas> {
           ],
         ),
       ),
+      floatingActionButton: _mostrarBotonArriba
+       ? FloatingActionButton.small(
+           heroTag: 'btnArribaTodasListas',
+           tooltip: 'Volver arriba',
+           backgroundColor: colorPrimario,
+           foregroundColor: Colors.white,
+           onPressed: () {
+             _scrollController.animateTo(
+               0,
+               duration: const Duration(milliseconds: 450),
+               curve: Curves.easeOutCubic,
+             );
+           },
+           child: const Icon(Icons.keyboard_arrow_up_rounded, size: 26),
+         )
+       : null,
       body: Stack(
         children: [
           if (_webController != null)
@@ -402,7 +431,8 @@ class _PantallaTodasListasState extends State<PantallaTodasListas> {
                           if (ok) await _cargarListas();
                         },
                       child: ListView.separated(
-                          physics: const AlwaysScrollableScrollPhysics(),
+                        controller: _scrollController,
+                        physics: const AlwaysScrollableScrollPhysics(),
                         itemCount: _listas.length,
                         separatorBuilder: (context, index) => Divider(
                           height: 1,
