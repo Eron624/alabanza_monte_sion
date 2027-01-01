@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'package:alabanza_monte_sion/clases_aux/base_datos_local.dart';
 import 'package:alabanza_monte_sion/clases_aux/sesion_usuario.dart';
+import 'package:alabanza_monte_sion/clases_aux/configuracion_app.dart';
 import 'package:alabanza_monte_sion/pantalla_configuracion.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:webview_flutter/webview_flutter.dart';
@@ -489,7 +490,7 @@ fontSize: 13.0,
                               ),
                               child: Text(
                                 _obtenerNombreRol(tipoUsr),
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontFamily: 'Poppins',
                                   fontSize: 12.5,
                                   fontWeight: FontWeight.w600,

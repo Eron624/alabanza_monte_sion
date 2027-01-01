@@ -1,4 +1,5 @@
 import 'package:alabanza_monte_sion/clases_aux/sesion_usuario.dart';
+import 'package:alabanza_monte_sion/clases_aux/configuracion_app.dart';
 import 'package:material_ui/material_ui.dart';
 
 class TarjetasDashboard extends StatefulWidget {

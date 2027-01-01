@@ -585,13 +585,13 @@ class _PantallaCrearListaState extends State<PantallaCrearLista> {
                   onPressed: _abrirSelectorDeCantos,
                   style: OutlinedButton.styleFrom(
                     padding: const EdgeInsets.symmetric(vertical: 12),
-                    side: const BorderSide(color: colorPrimario),
+                    side: BorderSide(color: colorPrimario),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(10),
                     ),
                   ),
-                  icon: const Icon(Icons.add, color: colorPrimario),
-                  label: const Text(
+                  icon: Icon(Icons.add, color: colorPrimario),
+                  label: Text(
                     'Agregar canto',
                     style: TextStyle(
                       fontFamily: 'Poppins',

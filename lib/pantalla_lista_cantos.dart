@@ -1852,7 +1852,7 @@ void _subirArriba() {
                                   decoration: BoxDecoration(
                                     color: colorTarjeta,
                                     border: Border(
-                                      top: const BorderSide(
+                                        top: BorderSide(
                                         color: colorBordeSuperior,
                                         width: 4.0,
                                       ),
