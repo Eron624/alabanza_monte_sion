@@ -198,14 +198,11 @@ class _PantallaCuentaState extends State<PantallaCuenta> {
   Widget build(BuildContext context) {
     final bool esOscuro = Theme.of(context).brightness == Brightness.dark;
     final Color colorIconoDrawer = esOscuro ? Colors.white : Colors.black87;
-    final Color colorFondoPantalla =
-        esOscuro ? const Color(0xFF121212) : const Color(0xFFF4F6F9);
-    final Color colorTarjeta =
-        esOscuro ? const Color(0xFF1E1E1E) : Colors.white;
+    final Color colorFondoPantalla = esOscuro ? const Color(0xFF121212) : const Color(0xFFF4F6F9);
+    final Color colorTarjeta = esOscuro ? const Color(0xFF1E1E1E) : Colors.white;
     final Color colorTextoPrincipal = esOscuro ? Colors.white : Colors.black;
-    final Color colorTextoSecundario =
-        esOscuro ? Colors.white70 : Colors.black54;
-    const Color colorPrimario = Color.fromARGB(255, 55, 85, 255);
+    final Color colorTextoSecundario = esOscuro ? Colors.white70 : Colors.black54;
+    final Color colorPrimario = ConfiguracionApp.colorAcentoNotifier.value;
 
     final String usuario = _datosUsuario?['usuario'] ?? '';
     final String nombreCompleto = [

@@ -153,7 +153,7 @@ class _PantallaLoginState extends State<PantallaLogin> {
   @override
   Widget build(BuildContext context) {
     final bool esOscuro = Theme.of(context).brightness == Brightness.dark;
-    const Color colorPrimario = Color.fromARGB(255, 55, 85, 255);
+    final Color colorPrimario = ConfiguracionApp.colorAcentoNotifier.value;
 
     return Scaffold(
       appBar: AppBar(

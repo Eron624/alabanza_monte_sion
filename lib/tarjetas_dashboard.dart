@@ -122,7 +122,7 @@ class _TarjetasDashboardState extends State<TarjetasDashboard> {
 
   @override
   Widget build(BuildContext context) {
-    const Color azulPrimario = Color.fromARGB(255, 55, 85, 255);
+    final Color azulPrimario = ConfiguracionApp.colorAcentoNotifier.value;
 
     final List<Widget> tarjetas = [
       _construirCard(

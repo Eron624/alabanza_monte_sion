@@ -94,16 +94,12 @@ class _PantallaTodosCantosState extends State<PantallaTodosCantos> {
   @override
   Widget build(BuildContext context) {
     final bool esOscuro = Theme.of(context).brightness == Brightness.dark;
-    final Color colorFondoPantalla =
-        esOscuro ? const Color(0xFF121212) : const Color(0xFFF4F6F9);
-    final Color colorTarjeta =
-        esOscuro ? const Color(0xFF1E1E1E) : Colors.white;
-    final Color colorFilaAlterna =
-        esOscuro ? const Color(0xFF252525) : const Color(0xFFF9FAFC);
+    final Color colorFondoPantalla = esOscuro ? const Color(0xFF121212) : const Color(0xFFF4F6F9);
+    final Color colorTarjeta = esOscuro ? const Color(0xFF1E1E1E) : Colors.white;
+    final Color colorFilaAlterna = esOscuro ? const Color(0xFF252525) : const Color(0xFFF9FAFC);
     final Color colorTextoPrincipal = esOscuro ? Colors.white : Colors.black;
-    final Color colorTextoSecundario =
-        esOscuro ? Colors.white70 : Colors.black54;
-    const Color colorPrimario = Color.fromARGB(255, 55, 85, 255);
+    final Color colorTextoSecundario = esOscuro ? Colors.white70 : Colors.black54;
+    final Color colorPrimario = ConfiguracionApp.colorAcentoNotifier.value;
 
     return Scaffold(
       backgroundColor: colorFondoPantalla,
@@ -336,7 +332,7 @@ class _PantallaTodosCantosState extends State<PantallaTodosCantos> {
                                               child: Text(
                                                 tonoMostrar,
                                                 textAlign: TextAlign.center,
-                                                style: const TextStyle(
+                                                style: TextStyle(
                                                   fontFamily: 'Poppins',
                                                   fontWeight: FontWeight.bold,
                                                   fontSize: 12.0,

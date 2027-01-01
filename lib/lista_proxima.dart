@@ -95,7 +95,7 @@ class ListaProximaState extends State<ListaProxima> {
   @override
   Widget build(BuildContext context) {
     final bool esOscuro = Theme.of(context).brightness == Brightness.dark;
-    const Color colorPrimario = Color.fromARGB(255, 55, 85, 255);
+    final Color colorPrimario = ConfiguracionApp.colorAcentoNotifier.value;
 
     final Color colorFondoTarjeta =
         esOscuro ? const Color(0xFF1E1E1E) : Colors.grey[300]!;

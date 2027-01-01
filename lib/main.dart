@@ -40,37 +40,42 @@ class MyApp extends StatelessWidget {
         return ValueListenableBuilder<double>(
           valueListenable: ConfiguracionApp.escalaInterfazNotifier,
           builder: (context, escalaInterfaz, _) {
-            return MaterialApp(
-              title: 'Alabanza Monte Sión',
-              debugShowCheckedModeBanner: false,
-              themeMode: modoTemaActual,
-              // Aplica la escala global a todos los textos de la interfaz
-              builder: (context, child) {
-                return MediaQuery(
-                  data: MediaQuery.of(context)
-                      .copyWith(textScaler: TextScaler.linear(escalaInterfaz)),
-                  child: child!,
+            return ValueListenableBuilder<Color>(
+              valueListenable: ConfiguracionApp.colorAcentoNotifier,
+              builder: (context, colorAcento, _) {
+                return MaterialApp(
+                  title: 'Alabanza Monte Sión',
+                  debugShowCheckedModeBanner: false,
+                  themeMode: modoTemaActual,
+                  // Aplica la escala global a todos los textos de la interfaz
+                  builder: (context, child) {
+                    return MediaQuery(
+                      data: MediaQuery.of(context)
+                          .copyWith(textScaler: TextScaler.linear(escalaInterfaz)),
+                      child: child!,
+                    );
+                  },
+                  theme: ThemeData(
+                    brightness: Brightness.light,
+                    scaffoldBackgroundColor: Colors.white,
+                    cardColor: Colors.white,
+                    colorScheme: ColorScheme.fromSeed(
+                      seedColor: colorAcento,
+                      brightness: Brightness.light,
+                    ),
+                  ),
+                  darkTheme: ThemeData(
+                    brightness: Brightness.dark,
+                    scaffoldBackgroundColor: const Color(0xFF121212),
+                    cardColor: const Color(0xFF1E1E1E),
+                    colorScheme: ColorScheme.fromSeed(
+                      seedColor: colorAcento,
+                      brightness: Brightness.dark,
+                    ),
+                  ),
+                  home: const MyHomePage(title: 'Alabanza Monte Sión'),
                 );
               },
-              theme: ThemeData(
-                brightness: Brightness.light,
-                scaffoldBackgroundColor: Colors.white,
-                cardColor: Colors.white,
-                colorScheme: ColorScheme.fromSeed(
-                  seedColor: const Color.fromARGB(255, 55, 85, 255),
-                  brightness: Brightness.light,
-                ),
-              ),
-              darkTheme: ThemeData(
-                brightness: Brightness.dark,
-                scaffoldBackgroundColor: const Color(0xFF121212),
-                cardColor: const Color(0xFF1E1E1E),
-                colorScheme: ColorScheme.fromSeed(
-                  seedColor: const Color.fromARGB(255, 55, 85, 255),
-                  brightness: Brightness.dark,
-                ),
-              ),
-              home: const MyHomePage(title: 'Alabanza Monte Sión'),
             );
           },
         );
@@ -262,267 +267,275 @@ class _MyHomePageState extends State<MyHomePage> {
     final bool esOscuro = Theme.of(context).brightness == Brightness.dark;
     final Color colorIconoDrawer = esOscuro ? Colors.white : Colors.black87;
 
-    return Scaffold(
-      appBar: AppBar(
-        centerTitle: true,
-        toolbarHeight: 80.0,
-        backgroundColor: const Color.fromARGB(255, 55, 85, 255),
-        title: Text(
-          widget.title,
-          maxLines: 3,
-          softWrap: true,
-          textAlign: TextAlign.start,
-          style: const TextStyle(
-            color: Colors.white,
-            fontSize: 30.0,
-            fontWeight: FontWeight.bold,
-            fontFamily: 'Poppins',
-          ),
-        ),
-        actions: [
-          Builder(
-            builder: (context) => Container(
-              margin: const EdgeInsets.only(right: 12.0),
-              child: IconButton(
-                padding: const EdgeInsets.all(8.0),
-                icon: const Icon(
-                  Icons.menu_rounded,
-                  color: Colors.white,
-                  size: 40.0,
+    return ValueListenableBuilder<Color>(
+      valueListenable: ConfiguracionApp.colorAcentoNotifier,
+      builder: (context, colorPrimario, _) {
+        return Scaffold(
+          appBar: AppBar(
+            centerTitle: true,
+            toolbarHeight: 80.0,
+            backgroundColor: colorPrimario,
+            title: Text(
+              widget.title,
+              maxLines: 3,
+              softWrap: true,
+              textAlign: TextAlign.start,
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 30.0,
+                fontWeight: FontWeight.bold,
+                fontFamily: 'Poppins',
+              ),
+            ),
+            actions: [
+              Builder(
+                builder: (context) => Container(
+                  margin: const EdgeInsets.only(right: 12.0),
+                  child: IconButton(
+                    padding: const EdgeInsets.all(8.0),
+                    icon: const Icon(
+                      Icons.menu_rounded,
+                      color: Colors.white,
+                      size: 40.0,
+                    ),
+                    tooltip: 'Menú',
+                    onPressed: () {
+                      Scaffold.of(context).openEndDrawer();
+                    },
+                  ),
                 ),
-                tooltip: 'Menú',
-                onPressed: () {
-                  Scaffold.of(context).openEndDrawer();
-                },
               ),
-            ),
+            ],
           ),
-        ],
-      ),
-      endDrawer: Drawer(
-        child: Column(
-          children: [
-            Expanded(
-              child: ListView(
-                padding: EdgeInsets.zero,
-                children: [
-                  DrawerHeader(
-                    decoration: const BoxDecoration(color: Colors.black),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.center,
-                      mainAxisAlignment: MainAxisAlignment.end,
-                      children: [
-                        Image.asset(
-                          "assets/images/img_logo_sfr.png",
-                          height: 70,
-                          fit: BoxFit.contain,
-                        ),
-                        const SizedBox(height: 10),
-                        Text(
-                          _usuarioLogueado ?? 'Alabanza Monte Sión',
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 15,
-                            fontWeight: FontWeight.bold,
-                            fontFamily: 'Poppins',
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  ListTile(
-                    leading: Icon(Icons.home, color: colorIconoDrawer),
-                    title: const Text('Inicio'),
-                    onTap: () {
-                      Navigator.pop(context);
-                    },
-                  ),
-                  if (_usuarioLogueado != null)
-                    ListTile(
-                      leading: Icon(Icons.person, color: colorIconoDrawer),
-                      title: const Text('Cuenta'),
-                      onTap: () async {
-                        final navigator = Navigator.of(context);
-                        navigator.pop();
-                        NotificadorCambiosFirebase.pantallaActual = null;
-                        await navigator.push(
-                          MaterialPageRoute(
-                            builder: (_) => const PantallaCuenta(),
-                          ),
-                        );
-                        NotificadorCambiosFirebase.pantallaActual = 'inicio';
-                        NotificadorCambiosFirebase.verificarAlertaPendiente();
-                      },
-                    ),
-                  ListTile(
-                    leading: _sincronizando
-                        ? const SizedBox(
-                            width: 24,
-                            height: 24,
-                            child: CircularProgressIndicator(strokeWidth: 2.5),
-                          )
-                        : Icon(Icons.sync, color: colorIconoDrawer),
-                    title: Text(
-                      _sincronizando ? 'Sincronizando...' : 'Sincronizar',
-                    ),
-                    onTap: _sincronizando
-                        ? null
-                        : () {
-                            Navigator.pop(context);
-                            _sincronizarCantos(silencioso: false);
-                          },
-                  ),
-                  ListTile(
-                    leading: Icon(Icons.settings, color: colorIconoDrawer),
-                    title: const Text('Configuración'),
-                    onTap: () async {
-                      final navigator = Navigator.of(context);
-                      navigator.pop();
-                      NotificadorCambiosFirebase.pantallaActual = null;
-                      await navigator.push(
-                        MaterialPageRoute(
-                          builder: (_) => const PantallaConfiguracion(),
-                        ),
-                      );
-                      NotificadorCambiosFirebase.pantallaActual = 'inicio';
-                      NotificadorCambiosFirebase.verificarAlertaPendiente();
-                    },
-                  ),
-                ],
-              ),
-            ),
-            const Divider(height: 1),
-            SafeArea(
-              top: false,
-              child: _usuarioLogueado != null
-                  ? ListTile(
-                      leading: const Icon(Icons.logout, color: Colors.red),
-                      title: const Text(
-                        'Cerrar Sesión',
-                        style: TextStyle(color: Colors.red),
-                      ),
-                      onTap: () async {
-                        final navigator = Navigator.of(context);
-                        navigator.pop(); // Cierra el Drawer
-                        await SesionUsuario.confirmarYCerrarSesion(
-                          navigator.context,
-                        );
-                      },
-                    )
-                  : ListTile(
-                      leading: const Icon(
-                        Icons.login,
-                        color: Color.fromARGB(255, 55, 85, 255),
-                      ),
-                      title: const Text(
-                        'Iniciar Sesión',
-                        style: TextStyle(
-                          color: Color.fromARGB(255, 55, 85, 255),
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                      onTap: () async {
-                        final navigator = Navigator.of(context);
-                        navigator.pop();
-                        NotificadorCambiosFirebase.pantallaActual = null;
-                        final inicioExitoso = await navigator.push(
-                          MaterialPageRoute(
-                            builder: (context) => const PantallaLogin(),
-                          ),
-                        );
-                        NotificadorCambiosFirebase.pantallaActual = 'inicio';
-                        if (inicioExitoso == true) {
-                          await _cargarSesion();
-                          await _listaProximaKey.currentState
-                              ?.recargarDesdeLocal();
-                        }
-                        NotificadorCambiosFirebase.verificarAlertaPendiente();
-                      },
-                    ),
-            ),
-          ],
-        ),
-      ),
-      body: Stack(
-        children: [
-          SizedBox(
-            width: 1,
-            height: 1,
-            child: Opacity(
-              opacity: 0.01,
-              child: WebViewWidget(controller: _webController),
-            ),
-          ),
-          RefreshIndicator(
-            color: const Color.fromARGB(255, 55, 85, 255),
-            onRefresh: () => _sincronizarCantos(silencioso: false),
-            child: SingleChildScrollView(
-              physics: const AlwaysScrollableScrollPhysics(),
-            padding: const EdgeInsets.symmetric(vertical: 8.0, horizontal: 6.0),
+          endDrawer: Drawer(
             child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                ListaProxima(key: _listaProximaKey),
-                const SizedBox(height: 12.0),
-                const Divider(),
-                const SizedBox(height: 6.0),
-                  TarjetasDashboard(
-                    onAbrirBusqueda: () async {
-                      NotificadorCambiosFirebase.pantallaActual = null;
-                      await Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (_) => const PantallaBusqueda(),
+                Expanded(
+                  child: ListView(
+                    padding: EdgeInsets.zero,
+                    children: [
+                      DrawerHeader(
+                        decoration: const BoxDecoration(color: Colors.black),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.center,
+                          mainAxisAlignment: MainAxisAlignment.end,
+                          children: [
+                            Image.asset(
+                              "assets/images/img_logo_sfr.png",
+                              height: 70,
+                              fit: BoxFit.contain,
+                            ),
+                            const SizedBox(height: 10),
+                            Text(
+                              _usuarioLogueado ?? 'Alabanza Monte Sión',
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 15,
+                                fontWeight: FontWeight.bold,
+                                fontFamily: 'Poppins',
+                              ),
+                            ),
+                          ],
                         ),
-                      );
-                      NotificadorCambiosFirebase.pantallaActual = 'inicio';
-                      NotificadorCambiosFirebase.verificarAlertaPendiente();
-                    },
-                    onAbrirCrearLista: () async {
-                      NotificadorCambiosFirebase.pantallaActual = null;
-                      final creada = await Navigator.push<bool>(
-                        context,
-                        MaterialPageRoute(
-                          builder: (_) => const PantallaCrearLista(),
+                      ),
+                      ListTile(
+                        leading: Icon(Icons.home, color: colorIconoDrawer),
+                        title: const Text('Inicio'),
+                        onTap: () {
+                          Navigator.pop(context);
+                        },
+                      ),
+                      if (_usuarioLogueado != null)
+                        ListTile(
+                          leading: Icon(Icons.person, color: colorIconoDrawer),
+                          title: const Text('Cuenta'),
+                          onTap: () async {
+                            final navigator = Navigator.of(context);
+                            navigator.pop();
+                            NotificadorCambiosFirebase.pantallaActual = null;
+                            await navigator.push(
+                              MaterialPageRoute(
+                                builder: (_) => const PantallaCuenta(),
+                              ),
+                            );
+                            NotificadorCambiosFirebase.pantallaActual = 'inicio';
+                            NotificadorCambiosFirebase.verificarAlertaPendiente();
+                          },
                         ),
-                      );
-                      NotificadorCambiosFirebase.pantallaActual = 'inicio';
-                      if (creada == true) {
-                        await _listaProximaKey.currentState
-                            ?.recargarDesdeLocal();
-                      }
-                      NotificadorCambiosFirebase.verificarAlertaPendiente();
-                    },
-                    onAbrirCantos: () async {
-                      NotificadorCambiosFirebase.pantallaActual = null;
-                      await Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (_) => const PantallaTodosCantos(),
+                      ListTile(
+                        leading: _sincronizando
+                            ? const SizedBox(
+                                width: 24,
+                                height: 24,
+                                child: CircularProgressIndicator(strokeWidth: 2.5),
+                              )
+                            : Icon(Icons.sync, color: colorIconoDrawer),
+                        title: Text(
+                          _sincronizando ? 'Sincronizando...' : 'Sincronizar',
                         ),
-                      );
-                      NotificadorCambiosFirebase.pantallaActual = 'inicio';
-                      NotificadorCambiosFirebase.verificarAlertaPendiente();
-                    },
-                    onAbrirTodasListas: () async {
-                      NotificadorCambiosFirebase.pantallaActual = null;
-                      await Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (_) => const PantallaTodasListas(),
-                        ),
-                      );
-                      NotificadorCambiosFirebase.pantallaActual = 'inicio';
-                      await _listaProximaKey.currentState?.recargarDesdeLocal();
-                      NotificadorCambiosFirebase.verificarAlertaPendiente();
-                    },
+                        onTap: _sincronizando
+                            ? null
+                            : () {
+                                Navigator.pop(context);
+                                _sincronizarCantos(silencioso: false);
+                              },
+                      ),
+                      ListTile(
+                        leading: Icon(Icons.settings, color: colorIconoDrawer),
+                        title: const Text('Configuración'),
+                        onTap: () async {
+                          final navigator = Navigator.of(context);
+                          navigator.pop();
+                          NotificadorCambiosFirebase.pantallaActual = null;
+                          await navigator.push(
+                            MaterialPageRoute(
+                              builder: (_) => const PantallaConfiguracion(),
+                            ),
+                          );
+                          if (mounted) {
+                            setState(() {});
+                          }
+                          NotificadorCambiosFirebase.pantallaActual = 'inicio';
+                          NotificadorCambiosFirebase.verificarAlertaPendiente();
+                        },
+                      ),
+                    ],
                   ),
+                ),
+                const Divider(height: 1),
+                SafeArea(
+                  top: false,
+                  child: _usuarioLogueado != null
+                      ? ListTile(
+                          leading: const Icon(Icons.logout, color: Colors.red),
+                          title: const Text(
+                            'Cerrar Sesión',
+                            style: TextStyle(color: Colors.red),
+                          ),
+                          onTap: () async {
+                            final navigator = Navigator.of(context);
+                            navigator.pop(); // Cierra el Drawer
+                            await SesionUsuario.confirmarYCerrarSesion(
+                              navigator.context,
+                            );
+                          },
+                        )
+                      : ListTile(
+                          leading: Icon(
+                            Icons.login,
+                            color: colorPrimario,
+                          ),
+                          title: Text(
+                            'Iniciar Sesión',
+                            style: TextStyle(
+                              color: colorPrimario,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                          onTap: () async {
+                            final navigator = Navigator.of(context);
+                            navigator.pop();
+                            NotificadorCambiosFirebase.pantallaActual = null;
+                            final inicioExitoso = await navigator.push(
+                              MaterialPageRoute(
+                                builder: (context) => const PantallaLogin(),
+                              ),
+                            );
+                            NotificadorCambiosFirebase.pantallaActual = 'inicio';
+                            if (inicioExitoso == true) {
+                              await _cargarSesion();
+                              await _listaProximaKey.currentState
+                                  ?.recargarDesdeLocal();
+                            }
+                            NotificadorCambiosFirebase.verificarAlertaPendiente();
+                          },
+                        ),
+                ),
               ],
             ),
           ),
+          body: Stack(
+            children: [
+              SizedBox(
+                width: 1,
+                height: 1,
+                child: Opacity(
+                  opacity: 0.01,
+                  child: WebViewWidget(controller: _webController),
+                ),
+              ),
+              RefreshIndicator(
+                color: colorPrimario,
+                onRefresh: () => _sincronizarCantos(silencioso: false),
+                child: SingleChildScrollView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                padding: const EdgeInsets.symmetric(vertical: 8.0, horizontal: 6.0),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    ListaProxima(key: _listaProximaKey),
+                    const SizedBox(height: 12.0),
+                    const Divider(),
+                    const SizedBox(height: 6.0),
+                      TarjetasDashboard(
+                        onAbrirBusqueda: () async {
+                          NotificadorCambiosFirebase.pantallaActual = null;
+                          await Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => const PantallaBusqueda(),
+                            ),
+                          );
+                          NotificadorCambiosFirebase.pantallaActual = 'inicio';
+                          NotificadorCambiosFirebase.verificarAlertaPendiente();
+                        },
+                        onAbrirCrearLista: () async {
+                          NotificadorCambiosFirebase.pantallaActual = null;
+                          final creada = await Navigator.push<bool>(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => const PantallaCrearLista(),
+                            ),
+                          );
+                          NotificadorCambiosFirebase.pantallaActual = 'inicio';
+                          if (creada == true) {
+                            await _listaProximaKey.currentState
+                                ?.recargarDesdeLocal();
+                          }
+                          NotificadorCambiosFirebase.verificarAlertaPendiente();
+                        },
+                        onAbrirCantos: () async {
+                          NotificadorCambiosFirebase.pantallaActual = null;
+                          await Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => const PantallaTodosCantos(),
+                            ),
+                          );
+                          NotificadorCambiosFirebase.pantallaActual = 'inicio';
+                          NotificadorCambiosFirebase.verificarAlertaPendiente();
+                        },
+                        onAbrirTodasListas: () async {
+                          NotificadorCambiosFirebase.pantallaActual = null;
+                          await Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => const PantallaTodasListas(),
+                            ),
+                          );
+                          NotificadorCambiosFirebase.pantallaActual = 'inicio';
+                          await _listaProximaKey.currentState?.recargarDesdeLocal();
+                          NotificadorCambiosFirebase.verificarAlertaPendiente();
+                        },
+                      ),
+                  ],
+                ),
+              ),
+              ),
+            ],
           ),
-        ],
-      ),
+        );
+      }
     );
   }
 }

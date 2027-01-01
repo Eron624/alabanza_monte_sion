@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'package:alabanza_monte_sion/clases_aux/base_datos_local.dart';
+import 'package:alabanza_monte_sion/clases_aux/configuracion_app.dart';
 import 'package:alabanza_monte_sion/clases_aux/sesion_usuario.dart';
 import 'package:alabanza_monte_sion/clases_aux/traer_todas_listas.dart';
 import 'package:alabanza_monte_sion/clases_aux/sincronizador_app.dart';
@@ -300,7 +301,7 @@ class _PantallaTodasListasState extends State<PantallaTodasListas> {
     final Color colorFilaAlterna =
         esOscuro ? const Color(0xFF252525) : const Color(0xFFF9FAFC);
     final Color colorTextoPrincipal = esOscuro ? Colors.white : Colors.black;
-    const Color colorPrimario = Color.fromARGB(255, 55, 85, 255);
+    final Color colorPrimario = ConfiguracionApp.colorAcentoNotifier.value;
 
     return Scaffold(
       backgroundColor: colorFondoPantalla,
@@ -509,7 +510,7 @@ class _PantallaTodasListasState extends State<PantallaTodasListas> {
                                               lista.fechaCulto,
                                             ),
                                             textAlign: TextAlign.center,
-                                            style: const TextStyle(
+                                            style: TextStyle(
                                               fontFamily: 'Poppins',
                                               fontWeight: FontWeight.bold,
                                               fontSize: 11.0,

@@ -1213,7 +1213,7 @@ void _subirArriba() {
 
     Widget _construirResumenLista() {
     final bool esOscuro = Theme.of(context).brightness == Brightness.dark;
-    const Color colorPrimario = Color.fromARGB(255, 55, 85, 255);
+    final Color colorPrimario = ConfiguracionApp.colorAcentoNotifier.value;
 
     final Color colorFondoResumen = esOscuro
         ? const Color(0xFF1E1E1E)
@@ -1407,7 +1407,7 @@ void _subirArriba() {
     final Color colorAcorde = esOscuro
         ? const Color(0xFF7594EC)
         : const Color(0xFF232AFD);
-    const Color colorBordeSuperior = Color.fromARGB(255, 55, 85, 255);
+    final Color colorBordeSuperior = ConfiguracionApp.colorAcentoNotifier.value;
     return Scaffold(
       backgroundColor: colorFondoPantalla,
       appBar: AppBar(

@@ -9,6 +9,23 @@ class ConfiguracionApp {
   static const String _keyPantallaActiva = 'config_pantalla_activa';
   static const String _keyNotacionLatina = 'config_notacion_latina';
   static const String _keySoloLetra = 'config_solo_letra';
+  static const String _keyColorAcento = 'config_color_acento';
+
+  static const Map<String, Color> coloresAcentoDisponibles = {
+    'azul': Color.fromARGB(255, 55, 85, 255),
+    'verde': Color(0xFF15803D),
+    'morado': Color(0xFF6D28D9),
+    'ambar': Color(0xFFB45309),
+    'rojo': Color(0xFFB91C1C),
+  };
+
+  static const Map<String, String> nombresColoresAcento = {
+    'azul': 'Azul',
+    'verde': 'Verde',
+    'morado': 'Morado',
+    'ambar': 'Ámbar',
+    'rojo': 'Rojo',
+  };
 
   static final ValueNotifier<ThemeMode> temaNotifier = ValueNotifier<ThemeMode>(
     ThemeMode.system,
@@ -28,6 +45,12 @@ class ConfiguracionApp {
   static final ValueNotifier<bool> soloLetraNotifier = ValueNotifier<bool>(
     false,
   );
+  static final ValueNotifier<String> colorAcentoKeyNotifier =
+    ValueNotifier<String>('azul');
+
+  static final ValueNotifier<Color> colorAcentoNotifier =
+    ValueNotifier<Color>(coloresAcentoDisponibles['azul']!);
+
 
   static Future<void> inicializar() async {
     final prefs = await SharedPreferences.getInstance();
@@ -47,6 +70,11 @@ class ConfiguracionApp {
     pantallaActivaNotifier.value = prefs.getBool(_keyPantallaActiva) ?? true;
     notacionLatinaNotifier.value = prefs.getBool(_keyNotacionLatina) ?? false;
     soloLetraNotifier.value = prefs.getBool(_keySoloLetra) ?? false;
+    final claveColor = prefs.getString(_keyColorAcento) ?? 'azul';
+    if (coloresAcentoDisponibles.containsKey(claveColor)) {
+      colorAcentoKeyNotifier.value = claveColor;
+      colorAcentoNotifier.value = coloresAcentoDisponibles[claveColor]!;
+    }
 
     if (pantallaActivaNotifier.value) {
       await WakelockPlus.enable();
@@ -98,5 +126,14 @@ class ConfiguracionApp {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool(_keySoloLetra, soloLetra);
     soloLetraNotifier.value = soloLetra;
+  }
+
+  static Future<void> cambiarColorAcento(String nuevaClave) async {
+    final color = coloresAcentoDisponibles[nuevaClave];
+    if (color == null) return;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_keyColorAcento, nuevaClave);
+    colorAcentoKeyNotifier.value = nuevaClave;
+    colorAcentoNotifier.value = color;
   }
 }

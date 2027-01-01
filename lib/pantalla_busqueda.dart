@@ -512,7 +512,7 @@ class _PantallaBusquedaState extends State<PantallaBusqueda> {
     final Color colorTextoSecundario = esOscuro
         ? Colors.white70
         : Colors.black54;
-    const Color colorPrimario = Color.fromARGB(255, 55, 85, 255);
+    final Color colorPrimario = ConfiguracionApp.colorAcentoNotifier.value;
     return Scaffold(
       backgroundColor: colorFondo,
       appBar: AppBar(

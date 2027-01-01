@@ -454,7 +454,7 @@ class _PantallaCrearListaState extends State<PantallaCrearLista> {
     final Color colorTarjeta = esOscuro
         ? const Color(0xFF1E1E1E)
         : Colors.white;
-    const Color colorPrimario = Color.fromARGB(255, 55, 85, 255);
+    final Color colorPrimario = ConfiguracionApp.colorAcentoNotifier.value;
     final fechaFormateada = _fechaSeleccionada.toIso8601String().substring(
       0,
       10,

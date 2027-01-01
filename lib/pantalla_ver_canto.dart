@@ -390,7 +390,7 @@ fontFamily: 'JetBrainsMono',
     final Color colorAcorde = esOscuro
         ? const Color(0xFF7594EC)
         : const Color(0xFF232AFD);
-    const Color colorPrimario = Color.fromARGB(255, 55, 85, 255);
+    final Color colorPrimario = ConfiguracionApp.colorAcentoNotifier.value;
     final String tonoActualEnVivo = TransportadorTonos.transportarAcorde(
       widget.canto.tono,
       _semitonosExtra,
@@ -552,7 +552,7 @@ fontFamily: 'JetBrainsMono',
                         decoration: BoxDecoration(
                           color: colorTarjeta,
                           border: Border(
-                            top: const BorderSide(
+                            top: BorderSide(
                               color: colorPrimario,
                               width: 4.0,
                             ),
