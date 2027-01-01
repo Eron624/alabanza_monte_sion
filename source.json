@@ -7,7 +7,7 @@
       "bundleIdentifier": "com.example.alabanzaMonteSion",
       "developerName": "Eron624",
       "localizedDescription": "Aplicación de cantos y listas de Alabanza Monte Sión.",
-      "iconURL": "assets/images/ic_alabanza.png",
+      "iconURL": "https://raw.githubusercontent.com/Eron624/alabanza_monte_sion/main/assets/images/ic_alabanza.png",
       "versions": [
         {
           "version": "1.0.11",
