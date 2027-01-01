@@ -8,14 +8,18 @@ import 'package:ota_update/ota_update.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 class UpdateService {
-  static final String _sourceUrl = Uri.https(
-    'githubusercontent.com',
-    '/Eron624/alabanza_monte_sion/main/source.json',
-  ).toString();
+  static String _construirUrlFuente() {
+    final host = ['raw', 'githubusercontent', 'com'].join('.');
+    return Uri.https(
+      host,
+      '/Eron624/alabanza_monte_sion/main/source.json',
+      {'t': DateTime.now().millisecondsSinceEpoch.toString()},
+    ).toString();
+  }
 
   static Future<void> checkForUpdate(BuildContext context) async {
     try {
-      final response = await http.get(Uri.parse(_sourceUrl));
+      final response = await http.get(Uri.parse(_construirUrlFuente()));
       if (response.statusCode != 200) return;
 
       final data = jsonDecode(response.body);
