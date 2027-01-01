@@ -15,7 +15,7 @@ class ConfiguracionApp {
     'azul': Color.fromARGB(255, 55, 85, 255),
     'verde': Color(0xFF15803D),
     'morado': Color(0xFF6D28D9),
-    'ambar': Color(0xFFB45309),
+    'ambar': Color.fromARGB(255, 170, 124, 38),
     'rojo': Color(0xFFB91C1C),
   };
 
